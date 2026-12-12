@@ -1,0 +1,33 @@
+# Philippine Budget Explorer
+
+> Free, open, searchable national budget of the Republic of the Philippines, FY2015–FY2026: every line of the General Appropriations Act (GAA) and the National Expenditure Program (NEP) where DBM publishes them as spreadsheets, what Congress added and cut, and, where an official Senate record names one, which senator proposed an amendment. Independent; not an official source. By Yobie Benjamin.
+
+Latest enacted budget: FY2025, ₱6.33 trillion (R.A. No. 12116), 30,262 lines. Amounts exclude unprogrammed appropriations.
+
+## Pages
+- [Explorer](https://yobiebenjamin.github.io/philippine-budget-explorer/)
+- [Budget hub](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/)
+- [Departments](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/department/)
+- [What Congress changed](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/congress/)
+- [Glossary](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/glossary/)
+
+## Data
+- [meta.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/meta.json): editions, totals, Congress changes
+- [agencies.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/agencies.json): every agency, enacted and proposed by year
+- [lines.csv.gz](https://yobiebenjamin.github.io/philippine-budget-explorer/results/lines.csv.gz): every line of every edition
+- [REPORT.md](https://yobiebenjamin.github.io/philippine-budget-explorer/results/REPORT.md): sources and checks
+- [SHA256SUMS](https://yobiebenjamin.github.io/philippine-budget-explorer/results/SHA256SUMS)
+
+## Totals by year (thousand pesos)
+- FY2015: not available line by line
+- FY2016: not available line by line
+- FY2017: not available line by line
+- FY2018: not available line by line
+- FY2019: not available line by line
+- FY2020: proposed 4,100,000,000
+- FY2021: proposed 4,506,000,000 ; enacted 4,506,000,000
+- FY2022: proposed 5,023,600,000 ; enacted 5,023,600,000
+- FY2023: proposed 5,268,000,000 ; enacted 5,268,000,000
+- FY2024: proposed 5,767,600,000 ; enacted 5,767,600,000
+- FY2025: proposed 6,352,390,000 ; enacted 6,326,324,300
+- FY2026: proposed 6,793,162,000

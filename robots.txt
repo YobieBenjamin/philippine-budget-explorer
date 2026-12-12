@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yobiebenjamin.github.io/philippine-budget-explorer/sitemap.xml

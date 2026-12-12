@@ -1,0 +1,18 @@
+FICTIONAL TEST TEXT in the layout of a Senate Journal (names and amounts are invented).
+
+PROPOSED AMENDMENTS OF SENATOR TESTER
+
+Senator Tester proposed the following amendments: On page 512, under the Department of Health (DOH), Office of the Secretary, increase the Operations of DOH Regional Hospitals by P2,500,000,000.
+
+There being no objection, the amendment was approved.
+
+PROPOSED AMENDMENTS OF SENATOR SAMPLE (A)
+
+On the National Irrigation Administration, reduce the allocation by PHP 1.5 billion and realign it to the Philippine Coast Guard.
+
+The amendment was withdrawn.
+
+This paragraph has no amount and must be skipped.
+PROPOSED AMENDMENTS OF THE COMMITTEE
+
+The Committee increased the budget of the Department of Education (DepEd) by P10 billion.

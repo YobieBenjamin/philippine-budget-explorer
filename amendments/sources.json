@@ -1,0 +1,7 @@
+{
+  "_about": "Official Senate documents that record senators' budget amendments by name. extract_amendments.py downloads each PDF (or uses the copy in seed/amendments/, named by the first 10 hex digits of the SHA-256 of its URL) and reads the amendments into amendments/extracted/. Add a document by adding its URL here. The House of Representatives does not publish its members' individual amendments.",
+  "portal": "https://budget-transparency-portal.senate.gov.ph/public/documents",
+  "documents": [
+    {"fiscal_year": 2026, "title": "Journal of the Senate, period of amendments on H.B. No. 4058 (FY2026 General Appropriations Bill)", "url": "https://legacy.senate.gov.ph/lisdata/4862544583!.pdf"}
+  ]
+}

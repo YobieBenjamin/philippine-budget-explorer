@@ -1,0 +1,31 @@
+{
+  "_about": "Where each budget year comes from. The pipeline tries, in order: a file saved in seed/ (setup_on_mac.sh saves these from a normal connection), the DBM download, then the BetterGov.PH open copy of the same DBM files (CC0). A year is published only if it passes the checks in build.py (grand-total row, official headline total). 'pages' are DBM web pages that the pipeline scans for spreadsheet links when no direct file is listed. Amounts in every DBM file are in thousand pesos.",
+  "dbm_base": "https://www.dbm.gov.ph",
+  "bettergov_base": "https://raw.githubusercontent.com/bettergovph/open-budget-data/main/scripts/nep-gaa/backup/",
+  "gaa": {
+    "2015": {"files": ["https://www.dbm.gov.ph/wp-content/uploads/GAA/Archived/GAA2015.zip"], "law": "R.A. No. 10651", "note": "DBM publishes FY2015 as PDF volumes in a zip; line items are read only if a spreadsheet is inside."},
+    "2016": {"pages": ["https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2103&catid=308"], "link_pattern": "GAA2016/UACS/Excel/", "law": "R.A. No. 10717"},
+    "2017": {"pages": ["https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2108&catid=308"], "link_pattern": "GAA2017/TechGAAExcel/", "law": "R.A. No. 10924"},
+    "2018": {"files": ["https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2018/GAA2018.xls"], "law": "R.A. No. 10964"},
+    "2019": {"files": [], "law": "R.A. No. 11260", "note": "DBM publishes FY2019 only as PDF; no spreadsheet."},
+    "2020": {"pages": ["https://www.dbm.gov.ph/index.php/2020/general-appropriations-act-gaa-fy-2020"], "bettergov": "GAA-2020.zip", "law": "R.A. No. 11465"},
+    "2021": {"pages": ["https://www.dbm.gov.ph/index.php/2021/general-appropriations-act-gaa-fy-2021"], "bettergov": "GAA-2021.zip", "law": "R.A. No. 11518"},
+    "2022": {"pages": ["https://www.dbm.gov.ph/index.php/2022/general-appropriations-act-fy-2022"], "bettergov": "GAA-2022.zip", "law": "R.A. No. 11639"},
+    "2023": {"pages": ["https://www.dbm.gov.ph/index.php/2023/general-appropriations-act-gaa-fy-2023"], "bettergov": "GAA-2023.zip", "law": "R.A. No. 11936"},
+    "2024": {"pages": ["https://www.dbm.gov.ph/index.php/2024/general-appropriations-act-gaa-fy-2024"], "bettergov": "GAA-2024.zip", "law": "R.A. No. 11975"},
+    "2025": {"pages": ["https://www.dbm.gov.ph/index.php/2025/general-appropriations-act-gaa-fy-2025"], "bettergov": "GAA-2025.zip", "law": "R.A. No. 12116"},
+    "2026": {"files": ["https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/FY2026-GAA-Byobject.xlsx"], "pages": ["https://www.dbm.gov.ph/index.php/2026/general-appropriations-act-gaa-fy-2026"], "law": "R.A. No. 12314"}
+  },
+  "nep": {
+    "2020": {"bettergov": "NEP-2020.zip"},
+    "2021": {"bettergov": "NEP-2021.zip"},
+    "2022": {"bettergov": "NEP-2022.zip"},
+    "2023": {"bettergov": "NEP-2023.zip"},
+    "2024": {"bettergov": "NEP-2024.zip"},
+    "2025": {"bettergov": "NEP-2025.zip"},
+    "2026": {"pages": ["https://www.dbm.gov.ph/index.php/2026/national-expenditure-program-fy-2026"], "bettergov": "NEP-2026.zip"},
+    "2027": {"files": ["https://www.dbm.gov.ph/wp-content/uploads/NEP2027/NEP-FY2027.xlsx"], "pages": ["https://www.dbm.gov.ph/index.php/2027/national-expenditure-program-fy-2027"]},
+    "2028": {"pages": ["https://www.dbm.gov.ph/index.php/2028/national-expenditure-program-fy-2028"]}
+  },
+  "gaa_next": {"pages_pattern": "https://www.dbm.gov.ph/index.php/{y}/general-appropriations-act-gaa-fy-{y}"}
+}
