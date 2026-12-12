@@ -94,6 +94,21 @@ with tempfile.TemporaryDirectory() as td:
     ok(len(r["data"]["rows"]) == 1, "amendment without a source is dropped")
     ok(r["data"]["rows"][0][3] == 1 and r["data"]["rows"][0][12] is True, "agency matched by department acronym; reviewed flag kept")
 
+# 6b. fund-based layout (FY2017 special purpose funds): authorisation -> department, fund -> agency; unprogrammed skipped
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    with open(td / "spf.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["UACS_AUTH_ID", "UACS_AUTH_DSC", "UACS_FUNDSUBCAT_ID", "UACS_FUNDSUBCAT_DSC", "UACS_FPAP_ID", "DSC", "UACS_EXP_CD", "UACS_SOBJ_CD", "AMT"])
+        w.writerow(["04", "Automatic Appropriations", "110", "Debt Interest Payments", "101", "Interest", "3", "5030000000", 100])
+        w.writerow(["01", "New General Appropriations", "406", "Miscellaneous Personnel Benefits Fund", "102", "PBB", "", "5010299014", 50])
+        w.writerow(["05", "", "429", "", "103", "Standby", "", "5020000000", 999])
+    d = build.read_year("gaa", 2017, [td / "spf.csv"])
+    cls = sorted(v["cls"] for v in d["agencies"].values())
+    ok(cls == ["A", "S"] and d["total"] == 150, f"fund layout mapped, unprogrammed skipped ({cls}, {d['total']})")
+    k = [x for x in d["lines"] if d["agencies"][x[0]]["cls"] == "S"][0]
+    ok(d["lines"][k]["ps"] == 50, "expense class from the object code when the class column is missing")
+
 # 7. Senate Journal reader on the fictional fixture
 txt = (ROOT / "tests" / "fixtures" / "journal_sample.txt").read_text()
 rows = extract_amendments.extract(txt, 2026, "https://example.org/j.pdf", "fixture", ["Department of Health (DOH)", "National Irrigation Administration", "DOH"])

@@ -17,7 +17,7 @@ ALIASES = {
     "UACS_DPT_DSC": ["UACS_DPT_DSC", "DEPT_DSC", "DEPARTMENT_DSC", "DEPARTMENT_NAME", "DPT_DSC"],
     "AGENCY": ["AGENCY", "AGY_CD", "AGENCY_CD", "UACS_AGY_ID", "AGENCY_CODE"],
     "UACS_AGY_DSC": ["UACS_AGY_DSC", "AGENCY_DSC", "AGY_DSC", "AGENCY_NAME"],
-    "PREXC_FPAP_ID": ["PREXC_FPAP_ID", "FPAP_ID", "PAP_CD", "PAP_CODE", "MFO_PAP_CD", "UACS_PAP_CD", "PAP"],
+    "PREXC_FPAP_ID": ["PREXC_FPAP_ID", "UACS_FPAP_ID", "FPAP_ID", "PAP_CD", "PAP_CODE", "MFO_PAP_CD", "UACS_PAP_CD", "PAP"],
     "DSC": ["DSC", "PAP_DSC", "DESCRIPTION", "PARTICULARS", "PAP_DESCRIPTION"],
     "OPERUNIT": ["OPERUNIT", "OPER_UNIT", "OU_CD", "UACS_OPER_ID"],
     "UACS_OPER_DSC": ["UACS_OPER_DSC", "OPERUNIT_DSC", "OU_DSC", "OPER_DSC"],
@@ -29,6 +29,10 @@ ALIASES = {
     "UACS_OBJ_CD": ["UACS_SOBJ_CD", "UACS_OBJ_CD", "OBJ_CD", "SOBJ_CD", "OBJECT_CD"],
     "UACS_OBJ_DSC": ["UACS_SOBJ_DSC", "UACS_OBJ_DSC", "OBJ_DSC", "SOBJ_DSC"],
     "AMT": ["AMT", "AMOUNT", "AMT_THOUSAND", "TOTAL"],
+    # fund-based layout (DBM's FY2017 special purpose funds file): no department/agency columns
+    "AUTH_ID": ["UACS_AUTH_ID"],
+    "AUTH_DSC": ["UACS_AUTH_DSC"],
+    "FUNDSUBCAT_ID": ["UACS_FUNDSUBCAT_ID"],
 }
 REQUIRED = ["DEPARTMENT", "AGENCY", "DSC", "AMT"]
 
@@ -50,7 +54,26 @@ def map_header(row):
             if n in hs:
                 out[canon] = hs.index(n)
                 break
-    return out if all(k in out for k in REQUIRED) else None
+    if all(k in out for k in REQUIRED):
+        return out
+    if all(k in out for k in ("FUNDSUBCAT_ID", "UACS_FUNDSUBCAT_DSC", "DSC", "AMT")) and ("AUTH_DSC" in out or "AUTH_ID" in out):
+        out["_fund_layout"] = -1
+        return out
+    return None
+
+
+AUTH = {"01": "New General Appropriations", "02": "Continuing Appropriations", "03": "Supplemental Appropriations",
+        "04": "Automatic Appropriations", "05": "Unprogrammed Appropriations"}
+
+
+def _fund_layout(rec):
+    """Fund-based rows: the authorisation (new general / automatic) stands in for the department, the fund for the agency."""
+    auth = rec.get("AUTH_DSC") or AUTH.get(str(rec.get("AUTH_ID") or "").zfill(2), "")
+    rec["DEPARTMENT"] = str(rec.get("AUTH_ID") or "00").zfill(2)
+    rec["UACS_DPT_DSC"] = auth
+    rec["AGENCY"] = str(rec.get("FUNDSUBCAT_ID") or "")
+    rec["UACS_AGY_DSC"] = rec.get("UACS_FUNDSUBCAT_DSC") or ""
+    return rec
 
 
 def _rows_to_records(rows, source):
@@ -66,13 +89,15 @@ def _rows_to_records(rows, source):
             continue
         rec = {}
         for k, j in cols.items():
+            if k.startswith("_"):
+                continue
             v = row[j] if j < len(row) else None
             if v is None:
                 v = ""
             elif isinstance(v, float) and k != "AMT" and v.is_integer():
                 v = str(int(v))
             rec[k] = str(v).strip() if k != "AMT" else v
-        yield rec
+        yield _fund_layout(rec) if "_fund_layout" in cols else rec
     if cols is None:
         raise LayoutError(f"{os.path.basename(source)}: empty or no header; saw {seen[:6]}")
 
@@ -92,7 +117,8 @@ def _json_records(path):
 
 def _xlsx_records(path):
     import openpyxl
-    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    fh = open(path, "rb")  # a file object: DBM names some .xlsx files ".xls", and openpyxl refuses those by name
+    wb = openpyxl.load_workbook(fh, read_only=True, data_only=True)
     try:
         for ws in wb.worksheets:
             try:
@@ -102,6 +128,7 @@ def _xlsx_records(path):
                     raise
     finally:
         wb.close()
+        fh.close()
 
 
 def _xls_records(path):

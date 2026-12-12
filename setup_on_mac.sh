@@ -31,12 +31,16 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like
 MAXB=$((95*1024*1024))   # GitHub refuses files over 100 MB; bigger ones are left for the build to download
 get() {  # get URL DEST -> keeps only real spreadsheets / zips / PDFs
   local url="$1" dest="$2"
-  [[ -s "$dest" ]] && return 0
+  [[ -s "$dest" || -s "$dest.zip" ]] && return 0
   mkdir -p "$(dirname "$dest")"
   curl -fsSL -A "$UA" --retry 2 -o "$dest.part" "$url" 2>/dev/null || { rm -f "$dest.part"; return 1; }
-  local magic; magic=$(head -c 4 "$dest.part" | xxd -p)
+  local magic; magic=$(head -c 4 "$dest.part" | od -An -tx1 | tr -d " \n")
   case "$magic" in 504b*|d0cf11e0|25504446) ;; *) rm -f "$dest.part"; return 1;; esac
-  if (( $(stat -f%z "$dest.part") > MAXB )); then echo "  (skipped, over 95 MB: $url)"; rm -f "$dest.part"; return 1; fi
+  if (( $(stat -f%z "$dest.part") > MAXB )); then  # too big for GitHub: keep it zipped (the build reads zips)
+    mv "$dest.part" "$dest" && (cd "$(dirname "$dest")" && zip -q -9 -m "$(basename "$dest").zip" "$(basename "$dest")")
+    if (( $(stat -f%z "$dest.zip") > MAXB )); then echo "  (skipped, over 95 MB even zipped: $url)"; rm -f "$dest.zip"; return 1; fi
+    return 0
+  fi
   mv "$dest.part" "$dest"
 }
 links() {  # links PAGE_URL PATTERN -> spreadsheet links on a DBM page

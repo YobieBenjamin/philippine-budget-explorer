@@ -158,10 +158,13 @@ def attempts_for(kind, year, cfg, offline):
 EXP = {"1": "ps", "2": "mooe", "3": "finex", "6": "co"}
 
 
-def exp_class(code, dsc):
+def exp_class(code, dsc, obj=""):
     c = str(code or "").strip()
     if c in EXP:
         return EXP[c]
+    o = re.sub(r"\D", "", str(obj or ""))  # UACS object code: 501 PS, 502 MOOE, 503 FinEx, 506/507 CO
+    if o[:3] in ("501", "502", "503", "506", "507"):
+        return {"501": "ps", "502": "mooe", "503": "finex", "506": "co", "507": "co"}[o[:3]]
     d = str(dsc or "").lower()
     if "personnel" in d:
         return "ps"
@@ -222,6 +225,8 @@ def read_year(kind, year, paths):
                 grand = max(grand, a)
                 continue
             dname = norm_name(r.get("UACS_DPT_DSC"))
+            if "unprogrammed" in dname.lower():
+                continue  # standby appropriations, excluded in every year (as in the law's headline total)
             cls = dept_class(dname)
             ak = f"{cls}{dept.zfill(2)}-{agy.zfill(3)}"
             if ak not in agencies:
@@ -234,7 +239,7 @@ def read_year(kind, year, paths):
                 L = lines[lk] = {"name": dsc, "pap": re.sub(r"\D", "", str(r.get("PREXC_FPAP_ID") or "")),
                                  "ps": 0.0, "mooe": 0.0, "finex": 0.0, "co": 0.0,
                                  "reg": collections.Counter(), "ou": collections.Counter()}
-            L[exp_class(r.get("UACS_EXP_CD"), r.get("UACS_EXP_DSC"))] += a
+            L[exp_class(r.get("UACS_EXP_CD"), r.get("UACS_EXP_DSC"), r.get("UACS_OBJ_CD"))] += a
             reg = str(r.get("UACS_REG_ID") or "").strip()
             if reg:
                 L["reg"][reg] += a
@@ -259,7 +264,14 @@ def check(kind, year, d):
         else:
             msgs.append(f"matches the file's grand-total row ({d['grand']:,.0f})")
     off = OFFICIAL.get(kind, {}).get(str(year), {}).get("total")
-    if off:
+    has_auto = any(v["cls"] == "A" for v in d["agencies"].values())
+    if off and kind == "gaa" and not has_auto and 0.55 <= d["total"] / off <= 0.85:
+        # DBM's FY2016-2017 spreadsheets cover departments and special purpose funds only; the rest of the law is
+        # automatic appropriations (debt interest, internal revenue allotment), which these files do not list.
+        d["scope"] = "new"
+        msgs.append(f"new appropriations only: the file lists no automatic appropriations; its {d['total']:,.0f} is "
+                    f"{d['total']/off:.0%} of the law's {off:,.0f}")
+    elif off:
         dev = (d["total"] - off) / off
         if abs(dev) > OFFICIAL["tolerance"]:
             ok = False
@@ -548,7 +560,8 @@ def main():
                 "agencies": sorted(([ag_idx[k], r0(v[0]), r0(v[1])] for k, v in per_ag.items()), key=lambda x: -abs(x[1] - x[2]))}
         editions.append({"id": f"GAA{y}", "kind": "gaa", "year": y, "total": r0(d["total"]), "lines": len(d["lines"]),
                          "compare": f"NEP{y}" if nep else None, "source": d["source"], "provenance": d["provenance"],
-                         "checks": d["checks"], "law": CFG["gaa"].get(str(y), {}).get("law", "")})
+                         "checks": d["checks"], "law": CFG["gaa"].get(str(y), {}).get("law", ""),
+                         "scope": d.get("scope", "all"), "law_total": OFFICIAL["gaa"].get(str(y), {}).get("total")})
     for y in nep_years:
         d = built[("nep", y)]
         prev = built.get(("gaa", y - 1))
