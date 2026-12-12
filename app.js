@@ -126,6 +126,7 @@
     if (e.kind === "gaa") {
       $("headline").textContent = "The FY" + y + " budget law (" + (e.law || "GAA") + ") provides " + money(e.total) + " across " + e.lines.toLocaleString() + " lines" +
         (c ? ", after Congress moved " + money(c.added + c.up) + " into new items and increases and took " + money(c.down + c.removed) + " out of what the President proposed." : ".");
+      if (e.note) $("headline").textContent += " Note: " + e.note;
       if (e.scope === "new") $("headline").textContent += " DBM's spreadsheet for this year lists new appropriations only; automatic appropriations (debt interest, the internal revenue allotment) make up the rest of the law's " + money(e.law_total) + ".";
       figs.push(["Enacted, FY" + y + (e.scope === "new" ? " (new appropriations)" : ""), money(e.total, true), "gaa"]);
       if (c) {
@@ -448,12 +449,13 @@
     $("hist").outerHTML = bars(years, g, n, "National budget by year", 1150).replace('class="hist"', 'class="hist" id="hist"');
     var miss = (META.not_published || []).filter(function (x) { return x.kind === "gaa" && years.indexOf(x.year) >= 0; });
     $("hsub").innerHTML = "Enacted budget (bars) and the President's proposal (red ticks), FY" + years[0] + "–" + years[years.length - 1] + ". Select a year in the list at the top to see its lines." +
+      (META.editions.filter(function (e) { return e.note; }).map(function (e) { return " † FY" + e.year + ": " + esc(e.note); }).join("")) +
       (META.editions.some(function (e) { return e.scope === "new"; }) ? " * New appropriations only: DBM’s spreadsheet for that year leaves out automatic appropriations." : "") +
       (miss.length ? " Not yet available line by line: " + miss.map(function (x) { return "FY" + x.year + " (" + esc(x.why) + ")"; }).join("; ") + "." : "");
     $("htab").innerHTML = '<thead><tr><th class="l">FY</th><th>Proposed (NEP)</th><th>Enacted (GAA)</th><th>Congress</th><th>Lines</th></tr></thead><tbody>' +
       years.slice().reverse().map(function (y) {
         var G = edition("GAA" + y), N = edition("NEP" + y);
-        return '<tr><td class="l">' + y + "</td><td>" + (N ? money(N.total, true) : "—") + "</td><td>" + (G ? money(G.total, true) + (G.scope === "new" ? " *" : "") : "—") + "</td><td>" + (G && N ? signed(G.total - N.total) : "—") + "</td><td>" + (G ? G.lines.toLocaleString() : "—") + "</td></tr>";
+        return '<tr><td class="l">' + y + "</td><td>" + (N ? money(N.total, true) : "—") + "</td><td>" + (G ? money(G.total, true) + (G.scope === "new" ? " *" : "") + (G.note ? " †" : "") : "—") + "</td><td>" + (G && N ? signed(G.total - N.total) : "—") + "</td><td>" + (G ? G.lines.toLocaleString() : "—") + "</td></tr>";
       }).join("") + "</tbody>";
   }
   function renderAbout() {

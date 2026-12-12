@@ -273,11 +273,15 @@ def check(kind, year, d):
                     f"{d['total']/off:.0%} of the law's {off:,.0f}")
     elif off:
         dev = (d["total"] - off) / off
-        if abs(dev) > OFFICIAL["tolerance"]:
+        tol = OFFICIAL.get(kind, {}).get(str(year), {}).get("tolerance", OFFICIAL["tolerance"])
+        note = OFFICIAL.get(kind, {}).get(str(year), {}).get("note")
+        if note:
+            d["note"] = note
+        if abs(dev) > tol:
             ok = False
             msgs.append(f"total {d['total']:,.0f} is {dev:+.1%} from the headline {off:,.0f}")
         else:
-            msgs.append(f"within {abs(dev):.2%} of the headline total {off:,.0f}")
+            msgs.append(f"within {abs(dev):.2%} of the headline total {off:,.0f}" + (f" ({note})" if note else ""))
     if len(d["agencies"]) < 20:
         ok = False
         msgs.append(f"only {len(d['agencies'])} agencies")
@@ -561,7 +565,7 @@ def main():
         editions.append({"id": f"GAA{y}", "kind": "gaa", "year": y, "total": r0(d["total"]), "lines": len(d["lines"]),
                          "compare": f"NEP{y}" if nep else None, "source": d["source"], "provenance": d["provenance"],
                          "checks": d["checks"], "law": CFG["gaa"].get(str(y), {}).get("law", ""),
-                         "scope": d.get("scope", "all"), "law_total": OFFICIAL["gaa"].get(str(y), {}).get("total")})
+                         "scope": d.get("scope", "all"), "note": d.get("note", ""), "law_total": OFFICIAL["gaa"].get(str(y), {}).get("total")})
     for y in nep_years:
         d = built[("nep", y)]
         prev = built.get(("gaa", y - 1))

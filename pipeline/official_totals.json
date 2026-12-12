@@ -2,27 +2,93 @@
   "_about": "Headline totals of each General Appropriations Act as enacted (after any veto), in thousand pesos, excluding unprogrammed appropriations. build.py checks every year it reads against these: a year whose line items do not add up to within the tolerance is not published, and REPORT.md says why. Where the DBM file carries its own grand-total row, that row must also match the line items exactly. Figures from FY2020 on were checked against the grand-total rows of the DBM files themselves; earlier figures are the totals DBM announced for each law.",
   "tolerance": 0.02,
   "gaa": {
-    "2015": {"total": 2606000000, "law": "R.A. No. 10651", "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives"},
-    "2016": {"total": 3002000000, "law": "R.A. No. 10717", "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2100&catid=308"},
-    "2017": {"total": 3350000000, "law": "R.A. No. 10924", "source": "https://www.dbm.gov.ph/wp-content/uploads/Our%20Budget/2017/2017People%27s%20Budget.pdf"},
-    "2018": {"total": 3767000000, "law": "R.A. No. 10964", "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2151&catid=308"},
-    "2019": {"total": 3662000000, "law": "R.A. No. 11260", "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2154&catid=308"},
-    "2020": {"total": 4100000000, "law": "R.A. No. 11465", "source": "https://www.dbm.gov.ph/index.php/2020/general-appropriations-act-gaa-fy-2020"},
-    "2021": {"total": 4506000000, "law": "R.A. No. 11518", "source": "https://www.dbm.gov.ph/index.php/2021/general-appropriations-act-gaa-fy-2021"},
-    "2022": {"total": 5024000000, "law": "R.A. No. 11639", "source": "https://www.dbm.gov.ph/index.php/2022/general-appropriations-act-fy-2022"},
-    "2023": {"total": 5268000000, "law": "R.A. No. 11936", "source": "https://www.dbm.gov.ph/index.php/2023/general-appropriations-act-gaa-fy-2023"},
-    "2024": {"total": 5768000000, "law": "R.A. No. 11975", "source": "https://www.dbm.gov.ph/index.php/2024/general-appropriations-act-gaa-fy-2024"},
-    "2025": {"total": 6326324300, "law": "R.A. No. 12116", "source": "https://www.dbm.gov.ph/index.php/2025/general-appropriations-act-gaa-fy-2025"},
-    "2026": {"total": 6793162000, "law": "R.A. No. 12314", "source": "https://www.dbm.gov.ph/index.php/2026/general-appropriations-act-gaa-fy-2026"}
+    "2015": {
+      "total": 2606000000,
+      "law": "R.A. No. 10651",
+      "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives"
+    },
+    "2016": {
+      "total": 3002000000,
+      "law": "R.A. No. 10717",
+      "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2100&catid=308"
+    },
+    "2017": {
+      "total": 3350000000,
+      "law": "R.A. No. 10924",
+      "source": "https://www.dbm.gov.ph/wp-content/uploads/Our%20Budget/2017/2017People%27s%20Budget.pdf",
+      "tolerance": 0.03,
+      "note": "DBM published no FY2017 spreadsheet for the Philippine Air Force, the Philippine Navy or AFP General Headquarters (its FY2017 page lists only DND agencies A to G), so their budgets are missing from this year: about 2.3% of the law."
+    },
+    "2018": {
+      "total": 3767000000,
+      "law": "R.A. No. 10964",
+      "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2151&catid=308"
+    },
+    "2019": {
+      "total": 3662000000,
+      "law": "R.A. No. 11260",
+      "source": "https://www.dbm.gov.ph/index.php/budget-documents-archives?view=article&id=2154&catid=308"
+    },
+    "2020": {
+      "total": 4100000000,
+      "law": "R.A. No. 11465",
+      "source": "https://www.dbm.gov.ph/index.php/2020/general-appropriations-act-gaa-fy-2020"
+    },
+    "2021": {
+      "total": 4506000000,
+      "law": "R.A. No. 11518",
+      "source": "https://www.dbm.gov.ph/index.php/2021/general-appropriations-act-gaa-fy-2021"
+    },
+    "2022": {
+      "total": 5024000000,
+      "law": "R.A. No. 11639",
+      "source": "https://www.dbm.gov.ph/index.php/2022/general-appropriations-act-fy-2022"
+    },
+    "2023": {
+      "total": 5268000000,
+      "law": "R.A. No. 11936",
+      "source": "https://www.dbm.gov.ph/index.php/2023/general-appropriations-act-gaa-fy-2023"
+    },
+    "2024": {
+      "total": 5768000000,
+      "law": "R.A. No. 11975",
+      "source": "https://www.dbm.gov.ph/index.php/2024/general-appropriations-act-gaa-fy-2024"
+    },
+    "2025": {
+      "total": 6326324300,
+      "law": "R.A. No. 12116",
+      "source": "https://www.dbm.gov.ph/index.php/2025/general-appropriations-act-gaa-fy-2025"
+    },
+    "2026": {
+      "total": 6793162000,
+      "law": "R.A. No. 12314",
+      "source": "https://www.dbm.gov.ph/index.php/2026/general-appropriations-act-gaa-fy-2026"
+    }
   },
   "nep": {
-    "2020": {"total": 4100000000},
-    "2021": {"total": 4506000000},
-    "2022": {"total": 5024300000},
-    "2023": {"total": 5268000000},
-    "2024": {"total": 5768000000},
-    "2025": {"total": 6352000000},
-    "2026": {"total": 6793162000},
-    "2027": {"total": 7200000000}
+    "2020": {
+      "total": 4100000000
+    },
+    "2021": {
+      "total": 4506000000
+    },
+    "2022": {
+      "total": 5024300000
+    },
+    "2023": {
+      "total": 5268000000
+    },
+    "2024": {
+      "total": 5768000000
+    },
+    "2025": {
+      "total": 6352000000
+    },
+    "2026": {
+      "total": 6793162000
+    },
+    "2027": {
+      "total": 7200000000
+    }
   }
 }
