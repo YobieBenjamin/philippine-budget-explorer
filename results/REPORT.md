@@ -1,15 +1,15 @@
 # Build report
 
-Built 2026-12-12 21:07 UTC.
+Built 2026-12-12 22:46 UTC.
 
 | Kind | Year | Status | Source | Checks |
 |---|---|---|---|---|
 | GAA | 2015 | not published |  | DBM publishes FY2015 as PDF volumes in a zip; line items are read only if a spreadsheet is inside. |
-| GAA | 2016 | not published |  | every source failed the checks |
-| GAA | 2017 | not published |  | every source failed the checks |
-| GAA | 2018 | not published |  | no source could be downloaded |
+| GAA | 2016 | published | seed copy of the DBM files | new appropriations only: the file lists no automatic appropriations; its 2,071,171,035 is 69% of the law's 3,002,000,000 |
+| GAA | 2017 | published | seed copy of the DBM files | within 2.28% of the headline total 3,350,000,000 (DBM published no FY2017 spreadsheet for the Philippine Air Force, the Philippine Navy or AFP General Headquarters (its FY2017 page lists only DND agencies A to G), so their budgets are missing from this year: about 2.3% of the law.) |
+| GAA | 2018 | published | seed copy of the DBM file | within 0.00% of the headline total 3,767,000,000 |
 | GAA | 2019 | not published |  | DBM publishes FY2019 only as PDF; no spreadsheet. |
-| GAA | 2020 | not published |  | every source failed the checks |
+| GAA | 2020 | published | seed copy of the DBM file | within 0.00% of the headline total 4,100,000,000 |
 | GAA | 2021 | published | seed copy of the DBM file | within 0.00% of the headline total 4,506,000,000 |
 | GAA | 2022 | published | seed copy of the DBM file | matches the file's grand-total row (5,023,600,000); within 0.01% of the headline total 5,024,000,000 |
 | GAA | 2023 | published | BetterGov.PH open copy of the DBM file | matches the file's grand-total row (5,268,000,000); within 0.00% of the headline total 5,268,000,000 |
@@ -29,14 +29,12 @@ Built 2026-12-12 21:07 UTC.
 
 ## Sources tried
 
-- GAA 2016: seed copy of the DBM files: rejected, total 2,071,171,035 is -31.0% from the headline 3,002,000,000
-- GAA 2017: seed copy of the DBM files: could not read (InvalidFileException: openpyxl does not support the old .xls file format, please use xlrd to read this file, or convert it to the more recent .xlsx file format.)
-- GAA 2020: BetterGov.PH open copy of the DBM file: rejected, total 2,544,460,764 is -37.9% from the headline 4,100,000,000
 
 ## Changes Congress made to the President's proposal (thousand pesos)
 
 | Year | Proposed (NEP) | Enacted (GAA) | Added lines | Increases | Cuts | Removed lines |
 |---|---|---|---|---|---|---|
+| 2020 | 4,100,000,000 | 4,100,000,000 | 32,234,386 (446) | 230,190,014 (471) | 254,824,399 (128) | 7,600,001 (53) |
 | 2021 | 4,506,000,000 | 4,506,000,000 | 43,552,102 (838) | 224,850,140 (627) | 266,403,983 (381) | 1,998,259 (52) |
 | 2022 | 5,023,600,000 | 5,023,600,000 | 63,974,161 (558) | 356,602,877 (394) | 389,903,733 (119) | 30,673,305 (77) |
 | 2023 | 5,268,000,000 | 5,268,000,000 | 81,850,578 (989) | 452,559,709 (367) | 499,753,910 (135) | 34,656,377 (380) |
@@ -48,14 +46,11 @@ Built 2026-12-12 21:07 UTC.
 
 ```
 GAA 2015: not published (DBM publishes FY2015 as PDF volumes in a zip; line items are read only if a spreadsheet is inside.)
-GAA 2016: not published (every source failed the checks)
-    - seed copy of the DBM files: rejected, total 2,071,171,035 is -31.0% from the headline 3,002,000,000
-GAA 2017: not published (every source failed the checks)
-    - seed copy of the DBM files: could not read (InvalidFileException: openpyxl does not support the old .xls file format, please use xlrd to read this file, or convert it to the more recent .xlsx file format.)
-GAA 2018: not published (no source could be downloaded)
+GAA 2016: 429,889 records, 19,826 lines, 2,071,171,035 thousand pesos [seed copy of the DBM files; new appropriations only: the file lists no automatic appropriations; its 2,071,171,035 is 69% of the law's 3,002,000,000]
+GAA 2017: 473,637 records, 20,383 lines, 3,273,719,123 thousand pesos [seed copy of the DBM files; within 2.28% of the headline total 3,350,000,000 (DBM published no FY2017 spreadsheet for the Philippine Air Force, the Philippine Navy or AFP General Headquarters (its FY2017 page lists only DND agencies A to G), so their budgets are missing from this year: about 2.3% of the law.)]
+GAA 2018: 482,578 records, 26,594 lines, 3,767,000,000 thousand pesos [seed copy of the DBM file; within 0.00% of the headline total 3,767,000,000]
 GAA 2019: not published (DBM publishes FY2019 only as PDF; no spreadsheet.)
-GAA 2020: not published (every source failed the checks)
-    - BetterGov.PH open copy of the DBM file: rejected, total 2,544,460,764 is -37.9% from the headline 4,100,000,000
+GAA 2020: 487,001 records, 25,237 lines, 4,100,000,000 thousand pesos [seed copy of the DBM file; within 0.00% of the headline total 4,100,000,000]
 GAA 2021: 495,136 records, 33,046 lines, 4,506,000,000 thousand pesos [seed copy of the DBM file; within 0.00% of the headline total 4,506,000,000]
 GAA 2022: 507,050 records, 27,195 lines, 5,023,600,000 thousand pesos [seed copy of the DBM file; matches the file's grand-total row (5,023,600,000); within 0.01% of the headline total 5,024,000,000]
 GAA 2023: 517,276 records, 27,771 lines, 5,268,000,000 thousand pesos [BetterGov.PH open copy of the DBM file; matches the file's grand-total row (5,268,000,000); within 0.00% of the headline total 5,268,000,000]

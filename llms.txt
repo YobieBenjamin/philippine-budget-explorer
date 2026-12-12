@@ -20,11 +20,11 @@ Latest enacted budget: FY2026, ₱6.79 trillion (R.A. No. 12314), 21,630 lines. 
 
 ## Totals by year (thousand pesos)
 - FY2015: not available line by line
-- FY2016: not available line by line
-- FY2017: not available line by line
-- FY2018: not available line by line
+- FY2016: enacted 2,071,171,035
+- FY2017: enacted 3,273,719,123
+- FY2018: enacted 3,767,000,000
 - FY2019: not available line by line
-- FY2020: proposed 4,100,000,000
+- FY2020: proposed 4,100,000,000 ; enacted 4,100,000,000
 - FY2021: proposed 4,506,000,000 ; enacted 4,506,000,000
 - FY2022: proposed 5,023,600,000 ; enacted 5,023,600,000
 - FY2023: proposed 5,268,000,000 ; enacted 5,268,000,000

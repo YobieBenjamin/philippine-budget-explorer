@@ -49,21 +49,33 @@ def _session():
 
 
 SESSION = None
+DBM_DOWN = [False]   # set after repeated failures: DBM often refuses or stalls data-centre connections
+DBM_FAILS = [0]
 
 
 def http_get(url, timeout=120):
     global SESSION
     SESSION = SESSION or _session()
-    for attempt in range(3):
+    dbm = "dbm.gov.ph" in url
+    if dbm and DBM_DOWN[0]:
+        return None
+    for attempt in range(2 if dbm else 3):
         try:
-            r = SESSION.get(url, timeout=timeout, allow_redirects=True)
+            r = SESSION.get(url, timeout=(15, timeout), allow_redirects=True)
             if r.status_code == 200:
+                if dbm:
+                    DBM_FAILS[0] = 0
                 return r
             if r.status_code in (403, 404, 410):
-                return None
-        except Exception as e:  # network errors: retry, then give up
-            last = e
+                break
+        except Exception:  # network errors: retry, then give up
+            pass
         time.sleep(2 * (attempt + 1))
+    if dbm:
+        DBM_FAILS[0] += 1
+        if DBM_FAILS[0] >= 3 and not DBM_DOWN[0]:
+            DBM_DOWN[0] = True
+            log("DBM is not answering this machine; using seed copies and the BetterGov.PH copy for the rest of this build")
     return None
 
 
@@ -112,33 +124,33 @@ def sha256(path):
 
 
 def attempts_for(kind, year, cfg, offline):
-    """Ordered list of (label, [paths], [provenance urls]) to try for one year."""
-    out = []
+    """Sources to try for one year, in order, yielded lazily: a later source is fetched only if the earlier ones failed."""
     sd = SEED / kind / str(year)
     if sd.is_dir():
         files = sorted(p for p in sd.iterdir() if p.is_file() and not p.name.startswith("."))
         if files:
-            out.append(("seed copy of the DBM file" + ("s" if len(files) > 1 else ""), files, [str(p.relative_to(ROOT)) for p in files]))
+            yield ("seed copy of the DBM file" + ("s" if len(files) > 1 else ""), files, [str(p.relative_to(ROOT)) for p in files])
     rd = RAW / kind / str(year) / "dbm"
-    urls = list(cfg.get("files", []))
-    if not offline:
+    if offline:
+        if rd.is_dir() and any(rd.iterdir()):
+            files = sorted(rd.iterdir())
+            yield ("DBM (cached)", files, [f.name for f in files])
+    elif not DBM_DOWN[0]:
+        urls = list(cfg.get("files", []))
         for page in cfg.get("pages", []):
-            found = scan_page(page, cfg.get("link_pattern"), year)
-            for u in found:
+            for u in scan_page(page, cfg.get("link_pattern"), year):
                 if u not in urls:
                     urls.append(u)
-    if urls and not offline:
         got = []
         for u in urls:
+            if DBM_DOWN[0]:
+                break
             name = re.sub(r"[^A-Za-z0-9._-]+", "_", u.split("/wp-content/uploads/")[-1])[-120:]
             p = rd / name
             if download(u, p):
                 got.append((p, u))
         if got:
-            out.append(("DBM", [p for p, _ in got], [u for _, u in got]))
-    elif rd.is_dir() and any(rd.iterdir()):
-        files = sorted(rd.iterdir())
-        out.append(("DBM (cached)", files, [f.name for f in files]))
+            yield ("DBM", [p for p, _ in got], [u for _, u in got])
     bg = cfg.get("bettergov")
     if bg:
         local = os.environ.get("PHB_BETTERGOV_DIR")
@@ -149,8 +161,7 @@ def attempts_for(kind, year, cfg, offline):
         elif not offline:
             download(url, p)
         if p.exists():
-            out.append(("BetterGov.PH open copy of the DBM file", [p], [url]))
-    return out
+            yield ("BetterGov.PH open copy of the DBM file", [p], [url])
 
 
 # ----------------------------------------------------------------------------- reading
