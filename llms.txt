@@ -1,8 +1,8 @@
 # Philippine Budget Explorer
 
-> Free, open, searchable national budget of the Republic of the Philippines, FY2015–FY2026: every line of the General Appropriations Act (GAA) and the National Expenditure Program (NEP) where DBM publishes them as spreadsheets, what Congress added and cut, and, where an official Senate record names one, which senator proposed an amendment. Independent; not an official source. By Yobie Benjamin.
+> Free, open, searchable national budget of the Republic of the Philippines, FY2015–FY2027: every line of the General Appropriations Act (GAA) and the National Expenditure Program (NEP) where DBM publishes them as spreadsheets, what Congress added and cut, and, where an official Senate record names one, which senator proposed an amendment. Independent; not an official source. By Yobie Benjamin.
 
-Latest enacted budget: FY2025, ₱6.33 trillion (R.A. No. 12116), 30,262 lines. Amounts exclude unprogrammed appropriations.
+Latest enacted budget: FY2026, ₱6.79 trillion (R.A. No. 12314), 21,630 lines. Amounts exclude unprogrammed appropriations.
 
 ## Pages
 - [Explorer](https://yobiebenjamin.github.io/philippine-budget-explorer/)
@@ -30,4 +30,5 @@ Latest enacted budget: FY2025, ₱6.33 trillion (R.A. No. 12116), 30,262 lines. 
 - FY2023: proposed 5,268,000,000 ; enacted 5,268,000,000
 - FY2024: proposed 5,767,600,000 ; enacted 5,767,600,000
 - FY2025: proposed 6,352,390,000 ; enacted 6,326,324,300
-- FY2026: proposed 6,793,162,000
+- FY2026: proposed 6,793,162,000 ; enacted 6,793,162,000
+- FY2027: proposed 7,200,186,000
