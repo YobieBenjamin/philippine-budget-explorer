@@ -83,6 +83,23 @@ A legislator is named only where an **official record** names them:
   appear only as changes, without names. A district's representative is never presented as the author of a
   project in that district: no official record says so. Unofficial leaks are not used.
 
+## Debt, deficits and interest
+
+From the Bureau of the Treasury (BTr), which does the government's borrowing (`pipeline/fiscal.py`, files in
+`seed/fiscal/btr/`, saved by `fetch_fiscal_seeds.sh`):
+
+- **Interest paid** each year, domestic and external, and the year to date (cash operations and debt service),
+  next to **interest budgeted** in the General Appropriations Act (its "Debt Interest Payments" line).
+- **Deficit** each year (revenue − spending) and how it was financed, at home and abroad.
+- **Outstanding debt** at each year end and for the latest month (actual debt, excluding guarantees).
+- **Average interest rate on the debt**, calculated here as interest paid ÷ the average of the debt at the start and
+  end of the year. BTr does not publish this rate; the site labels it as calculated.
+- **Auction rates** on new Treasury bills (91, 364 days) and 10-year bonds, by year and by month.
+
+Checks: revenue − spending = deficit (within ₱2 million) every year; interest agrees between the cash-operations
+summary and the debt-service file; domestic + external = total. If a check fails, the section is left out and
+the budget explorer is published without it.
+
 ## Sources and checks
 
 `pipeline/sources.json` lists every source. For each year the build tries, in order: a copy in `seed/`

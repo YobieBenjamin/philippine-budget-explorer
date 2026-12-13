@@ -70,6 +70,20 @@
   <div id="who"></div>
 </div></section>
 
+<section class="band" style="padding-top:0" id="debt-band" aria-labelledby="dh" hidden><div class="wrap">
+  <h2 id="dh">Debt, deficits and interest</h2>
+  <p class="sub" id="dsub"></p>
+  <div class="figs" id="dfigs"></div>
+  <div class="cols">
+    <div><p class="sub"><b>Interest paid each year</b> (bars) and what the budget law set aside for it (red ticks).</p><div id="dint"></div></div>
+    <div><p class="sub"><b>Deficit each year</b>: spending above revenue, borrowed.</p><div id="ddef"></div></div>
+  </div>
+  <p class="sub" style="margin-top:14px"><b>What the government pays to borrow</b>: the average rate on all its debt, against the rates on new Treasury bills and bonds.</p>
+  <div id="drates"></div>
+  <div class="scroll"><table id="dtab"></table></div>
+  <p class="src" id="dsrc"></p>
+</div></section>
+
 <section class="band" style="padding-top:0" id="agencies-band" aria-labelledby="agh"><div class="wrap">
   <h2 id="agh">Where the money goes, by department</h2>
   <p class="sub" id="agsub">Select a department to see its agencies, their 12-year history and their largest lines.</p>
@@ -87,7 +101,7 @@
 </main>
 
 <footer class="band"><div class="wrap">
-  <nav class="browse" aria-label="Browse the budget without JavaScript"><b>Browse:</b> <a href="budget/">Budget hub</a> · <a href="budget/department/">Departments</a> · <a href="budget/congress/">What Congress changed</a> · <a href="budget/glossary/">Glossary</a> · <a href="llms.txt">llms.txt</a> · <a href="results/meta.json">JSON</a></nav>
+  <nav class="browse" aria-label="Browse the budget without JavaScript"><b>Browse:</b> <a href="budget/">Budget hub</a> · <a href="budget/department/">Departments</a> · <a href="budget/congress/">What Congress changed</a> · <a href="budget/debt/">Debt and interest</a> · <a href="budget/glossary/">Glossary</a> · <a href="llms.txt">llms.txt</a> · <a href="results/meta.json">JSON</a></nav>
   <details class="about" id="about"><summary>About the data: sources, checks, limits</summary><div id="about-body"><p>Loading…</p></div></details>
   <p>Runs entirely in your browser; no cookies, no tracking. Built from the Department of Budget and Management's General Appropriations Act and National Expenditure Program files (<span id="built">—</span>). Philippine government budget data is public.
   · <a href="results/lines.csv.gz">every line (CSV)</a> · <a href="results/SHA256SUMS">checksums</a> · <a href="results/REPORT.md">build report</a> · <a href="https://github.com/YobieBenjamin/philippine-budget-explorer">source, method &amp; known problems</a></p>

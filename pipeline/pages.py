@@ -137,6 +137,23 @@ def main():
     body = "".join(f'<h2 id="{E(k)}">{E(t)}</h2><p>{E(d)}</p>' for k, t, d in gl)
     pages.append(page("budget/glossary/", "Glossary of Philippine budget terms", "GAA, NEP, PS, MOOE, CO, FinEx, PAP codes, automatic appropriations, special purpose funds and other terms of the Philippine national budget.", body, 2))
 
+    # debt, deficits and interest
+    fis = json.loads((RES / "fiscal.json").read_text()) if (RES / "fiscal.json").exists() else None
+    if fis:
+        Y, R = fis["years"], fis["rows"]
+        k = lambda m: None if m is None else m * 1000
+        pc = lambda v: "—" if v is None else f"{v:.2f}%"
+        rows = [[str(y), money(k(R["revenue"][i])), money(k(R["expenditure"][i])), money(k(-R["deficit"][i])), money(k(R["interest"][i])),
+                 money(k(R["interest_budgeted"][i])), money(k(R["debt"][i])), pc(R["avg_rate"][i]), pc(R["t91"][i]), pc(R["b10"][i])] for i, y in enumerate(Y)][::-1]
+        Ld, Yt = fis.get("latest_debt"), fis.get("ytd")
+        intro = (f"<p class=\"lede\">The Philippine National Government’s debt, deficits and interest, from the Bureau of the Treasury. "
+                 + (f"Debt at the end of {Ld['month']} {Ld['year']}: {money(k(Ld['total']))}. " if Ld else "")
+                 + (f"Interest paid January–{Yt['through']} {Yt['year']}: {money(k(Yt['interest']))}; deficit {money(k(-Yt['deficit']))}. " if Yt else "")
+                 + f"In {Y[-1]} the government paid {money(k(R['interest'][-1]))} in interest, an average rate of {pc(R['avg_rate'][-1])} on its debt (interest paid ÷ average debt, calculated from Treasury figures).</p>")
+        body = intro + table(["Year", "Revenue", "Spending", "Deficit", "Interest paid", "Interest budgeted (GAA)", "Debt, year end", "Average rate on debt", "91-day T-bill", "10-year bond"], rows) + \
+            "<p>Sources: Bureau of the Treasury <a href=\"https://www.treasury.gov.ph/?page_id=4221\">cash operations</a>, <a href=\"https://www.treasury.gov.ph/?page_id=12407\">National Government debt</a>, <a href=\"https://www.treasury.gov.ph/?page_id=12658\">government securities rates</a>. Budgeted interest: the General Appropriations Act’s Debt Interest Payments.</p>"
+        pages.append(page("budget/debt/", "Philippine national debt, deficits and interest payments", f"Philippine National Government debt, deficits, interest paid and the average interest rate on the debt, {Y[0]}–{Y[-1]}, from the Bureau of the Treasury.", body, 2))
+
     # sitemap, robots, llms.txt
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                       "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{meta['built']}</lastmod></url>\n" for p in pages) + "</urlset>\n")
@@ -146,13 +163,21 @@ def main():
             f"> Free, open, searchable national budget of the Republic of the Philippines, FY{years[0]}–FY{years[-1]}: every line of the General Appropriations Act (GAA) and the National Expenditure Program (NEP) where DBM publishes them as spreadsheets, what Congress added and cut, and, where an official Senate record names one, which senator proposed an amendment. Independent; not an official source. By Yobie Benjamin.", "",
             f"Latest enacted budget: FY{lg}, {money(g['total'])} ({g['law']}), {g['lines']:,} lines. Amounts exclude unprogrammed appropriations.", "",
             "## Pages", f"- [Explorer]({BASE})", f"- [Budget hub]({BASE}budget/)", f"- [Departments]({BASE}budget/department/)",
-            f"- [What Congress changed]({BASE}budget/congress/)", f"- [Glossary]({BASE}budget/glossary/)", "",
+            f"- [What Congress changed]({BASE}budget/congress/)", f"- [Debt, deficits and interest]({BASE}budget/debt/)", f"- [Glossary]({BASE}budget/glossary/)", "",
             "## Data", f"- [meta.json]({BASE}results/meta.json): editions, totals, Congress changes", f"- [agencies.json]({BASE}results/agencies.json): every agency, enacted and proposed by year",
             f"- [lines.csv.gz]({BASE}results/lines.csv.gz): every line of every edition", f"- [REPORT.md]({BASE}results/REPORT.md): sources and checks", f"- [SHA256SUMS]({BASE}results/SHA256SUMS)", "",
             "## Totals by year (thousand pesos)"]
     for y in years:
         gg, nn = eds.get(f"GAA{y}"), eds.get(f"NEP{y}")
         llms.append(f"- FY{y}: proposed {nn['total']:,} ; enacted {gg['total']:,}" if gg and nn else f"- FY{y}: " + (f"enacted {gg['total']:,}" if gg else (f"proposed {nn['total']:,}" if nn else "not available line by line")))
+    if fis:
+        llms += ["", "## Debt, deficits and interest (Bureau of the Treasury; million pesos)"]
+        for i, y in enumerate(fis["years"]):
+            r = fis["rows"]
+            llms.append(f"- {y}: deficit {-r['deficit'][i]:,.0f}; interest paid {r['interest'][i]:,.0f}; debt at year end {r['debt'][i]:,.0f}; average rate on debt {r['avg_rate'][i] if r['avg_rate'][i] is not None else '-'}%")
+        if fis.get("ytd"):
+            t = fis["ytd"]; llms.append(f"- {t['year']} January–{t['through']}: deficit {-t['deficit']:,.0f}; interest paid {t['interest']:,.0f}")
+        llms.append(f"- [fiscal.json]({BASE}results/fiscal.json)")
     (ROOT / "llms.txt").write_text("\n".join(llms) + "\n")
 
     # index.html generated head

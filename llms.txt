@@ -9,6 +9,7 @@ Latest enacted budget: FY2026, ₱6.79 trillion (R.A. No. 12314), 21,630 lines. 
 - [Budget hub](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/)
 - [Departments](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/department/)
 - [What Congress changed](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/congress/)
+- [Debt, deficits and interest](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/debt/)
 - [Glossary](https://yobiebenjamin.github.io/philippine-budget-explorer/budget/glossary/)
 
 ## Data
@@ -32,3 +33,23 @@ Latest enacted budget: FY2026, ₱6.79 trillion (R.A. No. 12314), 21,630 lines. 
 - FY2025: proposed 6,352,390,000 ; enacted 6,326,324,300
 - FY2026: proposed 6,793,162,000 ; enacted 6,793,162,000
 - FY2027: proposed 7,200,186,000
+
+## Debt, deficits and interest (Bureau of the Treasury; million pesos)
+- 2010: deficit 314,458; interest paid 294,244; debt at year end 4,718,171; average rate on debt 6.456%
+- 2011: deficit 197,754; interest paid 278,996; debt at year end 4,951,188; average rate on debt 5.771%
+- 2012: deficit 242,827; interest paid 312,799; debt at year end 5,437,104; average rate on debt 6.022%
+- 2013: deficit 164,062; interest paid 323,434; debt at year end 5,681,153; average rate on debt 5.818%
+- 2014: deficit 73,092; interest paid 321,185; debt at year end 5,735,242; average rate on debt 5.627%
+- 2015: deficit 121,690; interest paid 309,364; debt at year end 5,954,537; average rate on debt 5.293%
+- 2016: deficit 353,422; interest paid 304,454; debt at year end 6,090,262; average rate on debt 5.055%
+- 2017: deficit 350,637; interest paid 310,541; debt at year end 6,652,430; average rate on debt 4.874%
+- 2018: deficit 558,259; interest paid 349,215; debt at year end 7,292,500; average rate on debt 5.008%
+- 2019: deficit 660,236; interest paid 360,874; debt at year end 7,731,290; average rate on debt 4.804%
+- 2020: deficit 1,371,447; interest paid 380,412; debt at year end 9,795,006; average rate on debt 4.341%
+- 2021: deficit 1,670,100; interest paid 429,432; debt at year end 11,728,549; average rate on debt 3.99%
+- 2022: deficit 1,614,135; interest paid 502,858; debt at year end 13,418,860; average rate on debt 3.999%
+- 2023: deficit 1,512,086; interest paid 628,333; debt at year end 14,616,267; average rate on debt 4.482%
+- 2024: deficit 1,506,358; interest paid 763,313; debt at year end 16,051,302; average rate on debt 4.978%
+- 2025: deficit 1,576,842; interest paid 864,139; debt at year end 17,707,814; average rate on debt 5.119%
+- 2026 January–Oct: deficit 1,289,489; interest paid 842,526
+- [fiscal.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/fiscal.json)

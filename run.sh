@@ -16,6 +16,7 @@ fi
 ARGS=(); [[ "${1:-}" == "--offline" ]] && ARGS+=(--offline)
 $PY pipeline/extract_amendments.py "${ARGS[@]+"${ARGS[@]}"}" || echo "amendments: reader failed (the budget build continues without new machine-read rows)"
 $PY pipeline/build.py "${ARGS[@]+"${ARGS[@]}"}"
+$PY pipeline/fiscal.py output
 $PY tests/test_output.py output
 rm -rf results.new && cp -r output results.new && rm -rf results && mv results.new results
 $PY pipeline/pages.py

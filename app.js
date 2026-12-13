@@ -5,7 +5,7 @@
   var S = window.PHBSearch;
   var $ = function (id) { return document.getElementById(id); };
   var RESULTS = "results/";
-  var META, AG, HIST, AM, ED = null, LINES = null, GROUPS = [], DOCS = null, histIdx = null;
+  var META, AG, HIST, AM, FIS = null, ED = null, LINES = null, GROUPS = [], DOCS = null, histIdx = null;
   var state = { e: "", q: "", dept: "", chg: "", reg: "", cls: "", sort: "rel", n: 50 };
   var REGIONS = { "00": "Nationwide", "01": "Region I – Ilocos", "02": "Region II – Cagayan Valley", "03": "Region III – Central Luzon",
     "04": "Region IV-A – CALABARZON", "05": "Region V – Bicol", "06": "Region VI – Western Visayas", "07": "Region VII – Central Visayas",
@@ -30,6 +30,11 @@
     ["unit", "Thousand pesos", "DBM publishes every amount in thousands of pesos. This site shows them as pesos (₱1.2 billion = 1,200,000 thousand pesos)."],
     ["region", "Region", "The region DBM codes for the line. Shown only when one region holds at least 90% of the line's money; otherwise ‘several regions’."],
     ["veto", "Veto", "The President may veto individual items of the budget law. DBM's GAA files show the law after vetoes."],
+    ["deficit", "Deficit", "How much the National Government spent above what it collected in a year (Bureau of the Treasury cash operations). It is financed by borrowing, at home (domestic) and abroad (external)."],
+    ["debt", "Outstanding debt", "Everything the National Government owes at a date: Treasury bills and bonds, loans and other debt, at home and abroad, valued in pesos at that date's exchange rate. It excludes debts the government only guarantees."],
+    ["interest", "Interest payments", "Interest the National Government actually paid on its debt in the year (Bureau of the Treasury). The budget law's ‘Debt Interest Payments’ is the amount set aside in advance; it is an automatic appropriation."],
+    ["avgrate", "Average interest rate on the debt", "Interest paid in a year divided by the average of the debt at the start and the end of that year. The Treasury does not publish this rate; this site calculates it from the Treasury's own figures. It moves slowly, because most debt was borrowed years earlier at the rates of the time."],
+    ["tbill", "Treasury bill and bond rates", "The weighted average interest rate the government agreed to pay at its auctions of new Treasury bills (91, 182, 364 days) and bonds (10 years), as published by the Bureau of the Treasury. They show what new borrowing costs."],
     ["howto", "How to read a budget line", "Each line shows its description, the agency and department, the amount, and how it compares with the other document for the same year: for a GAA year, the President's proposal; for an NEP year, the previous year's enacted budget. Select a line to see its split by expense class (PS, MOOE, FinEx, CO), its history since FY2016 where it can be traced, and the DBM file it came from."]
   ];
 
@@ -83,9 +88,9 @@
   /* ------------------------------------------------------------------ loading */
   function boot() {
     readHash();
-    Promise.all([getJSON("meta.json"), getJSON("agencies.json"), getJSON("history.json"), getJSON("amendments.json").catch(function () { return { rows: [] }; })])
+    Promise.all([getJSON("meta.json"), getJSON("agencies.json"), getJSON("history.json"), getJSON("amendments.json").catch(function () { return { rows: [] }; }), getJSON("fiscal.json").catch(function () { return null; })])
       .then(function (r) {
-        META = r[0]; AG = r[1]; HIST = r[2]; AM = r[3];
+        META = r[0]; AG = r[1]; HIST = r[2]; AM = r[3]; FIS = r[4];
         if (!state.e || !edition(state.e)) state.e = META.default_edition;
         $("built").textContent = "data built " + META.built;
         var sel = $("ed");
@@ -94,7 +99,7 @@
         });
         sel.value = state.e;
         sel.onchange = function () { state.e = sel.value; state.n = 50; loadEdition(); };
-        renderHistory(); renderAbout();
+        renderHistory(); renderAbout(); renderDebt();
         return loadEdition();
       })
       .catch(function (err) { $("headline").textContent = "The budget data could not be loaded (" + err.message + "). Try again later."; });
@@ -441,6 +446,58 @@
       who += '<p class="note">No legislator-attributed amendments are loaded for FY' + ED.year + " yet. When the Senate’s records for this year are read, each amendment will be listed here with the senator’s name, the agency, the amount and a link to the page it came from.</p>";
     }
     $("who").innerHTML = who; wireGloss($("congress-band"));
+  }
+
+
+  /* ------------------------------------------------------------------ debt, deficits and interest (Bureau of the Treasury) */
+  function lines(xs, list, label, W, fmt) {
+    W = W || 1150; var H = 230, L = 40, R = 10, T = 12, B = 26, mx = 0, mn = 0;
+    list.forEach(function (s) { s.v.forEach(function (v) { if (v != null) { if (v > mx) mx = v; if (v < mn) mn = v; } }); });
+    mx = Math.ceil(mx); var sx = function (i) { return L + (W - L - R) * (xs.length > 1 ? i / (xs.length - 1) : 0); }, sy = function (v) { return T + (H - T - B) * (1 - (v - mn) / ((mx - mn) || 1)); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(label) + '">';
+    for (var g = 0; g <= 4; g++) { var gv = mn + (mx - mn) * g / 4, y = sy(gv); s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" opacity=".12"/><text x="2" y="' + (y + 4) + '">' + esc(fmt ? fmt(gv) : gv.toFixed(1)) + "</text>"; }
+    var step = Math.max(1, Math.ceil(xs.length / 14));
+    xs.forEach(function (x, i) { if (i % step === 0 || i === xs.length - 1) s += '<text x="' + sx(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(String(x)) + "</text>"; });
+    list.forEach(function (sr) {
+      var d = "", pen = false;
+      sr.v.forEach(function (v, i) { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + sx(i).toFixed(1) + " " + sy(v).toFixed(1) + " "; pen = true; });
+      s += '<path d="' + d + '" fill="none" stroke="' + sr.c + '" stroke-width="2.2"' + (sr.dash ? ' stroke-dasharray="5 4"' : "") + "><title>" + esc(sr.n) + "</title></path>";
+      sr.v.forEach(function (v, i) { if (v != null) s += '<circle cx="' + sx(i).toFixed(1) + '" cy="' + sy(v).toFixed(1) + '" r="2.6" fill="' + sr.c + '"><title>' + esc(sr.n + ", " + xs[i] + ": " + (fmt ? fmt(v) : v)) + "</title></circle>"; });
+    });
+    s += "</svg>";
+    return '<div class="hist">' + s + '</div><div class="splitkey">' + list.map(function (sr) { return '<span><i style="background:' + sr.c + (sr.dash ? ";opacity:.6" : "") + '"></i>' + esc(sr.n) + "</span>"; }).join("") + "</div>";
+  }
+  function renderDebt() {
+    if (!FIS) return;
+    $("debt-band").hidden = false;
+    var Y = FIS.years, R = FIS.rows, k = function (m) { return m == null ? null : m * 1000; }, n = Y.length - 1;
+    var pc = function (v) { return v == null ? "—" : v.toFixed(2) + "%"; };
+    var Ld = FIS.latest_debt, Yt = FIS.ytd, Mr = FIS.monthly_rates, mi = Mr.months.length - 1;
+    $("dsub").innerHTML = "Figures from the Bureau of the Treasury, which does the government’s borrowing. Interest is a cost the budget must cover before anything else " + gq("interest") + ".";
+    var figs = [];
+    if (Ld) figs.push(["Debt, end " + Ld.month + " " + Ld.year, money(k(Ld.total), true), "debt"]);
+    if (Yt) { figs.push(["Interest paid, Jan–" + Yt.through + " " + Yt.year, money(k(Yt.interest), true), "interest", true]); figs.push(["Deficit, Jan–" + Yt.through + " " + Yt.year, money(k(-Yt.deficit), true), "deficit"]); }
+    figs.push(["Interest paid, " + Y[n], money(k(R.interest[n]), true), "interest"]);
+    figs.push(["Average rate on the debt, " + Y[n], pc(R.avg_rate[n]), "avgrate", true]);
+    if (mi >= 0) { var mlab = new Date(Mr.months[mi] + "-15").toLocaleString("en", { month: "short", year: "numeric" }); figs.push(["91-day T-bill, " + mlab, pc(Mr.t91[mi]), "tbill"]); if (Mr.b10[mi] != null) figs.push(["10-year bond, " + mlab, pc(Mr.b10[mi]), "tbill"]); }
+    $("dfigs").innerHTML = figs.map(function (f) { return '<div class="fig' + (f[3] ? " red" : "") + '"><b>' + esc(f[1]) + "</b><span>" + esc(f[0]) + gq(f[2]) + "</span></div>"; }).join("");
+    var Yx = Y.slice(), ints = R.interest.map(k), bud = R.interest_budgeted.map(k), defs = R.deficit.map(function (v) { return v == null ? null : -v * 1000; });
+    if (Yt) { Yx = Yx.concat([Yt.year]); ints = ints.concat([k(Yt.interest)]); defs = defs.concat([k(-Yt.deficit)]); var b = FIS.budget_interest[String(Yt.year)]; bud = bud.concat([b && b.gaa != null ? k(b.gaa) : null]); }
+    $("dint").innerHTML = bars(Yx, ints, bud, "Interest paid by year", 560) + (Yt ? '<p class="note">' + Yt.year + ": January–" + esc(Yt.through) + " only.</p>" : "");
+    $("ddef").innerHTML = bars(Yx, defs, null, "Deficit by year", 560) + (Yt ? '<p class="note">' + Yt.year + ": January–" + esc(Yt.through) + " only.</p>" : "");
+    $("drates").innerHTML = lines(Y, [{ n: "Average rate on all debt (calculated)", v: R.avg_rate, c: "var(--bar)" }, { n: "91-day Treasury bill (new borrowing)", v: R.t91, c: "var(--red)" }, { n: "10-year Treasury bond (new borrowing)", v: R.b10, c: "var(--link)", dash: true }], "Interest rates by year", 1150, function (v) { return v.toFixed(1) + "%"; }) +
+      '<p class="note">Yearly averages. The average rate on all debt moves slowly because most of the debt was borrowed years ago ' + gq("avgrate") + ". Auction rates show what new borrowing costs " + gq("tbill") + ". A gap in a line means no auction of that bond that year.</p>";
+    var rows = Y.map(function (y, i) {
+      var g = R.gdp[i], ipr = R.revenue[i] ? R.interest[i] / R.revenue[i] * 100 : null;
+      return "<tr><td class=\"l\">" + y + "</td><td>" + money(k(R.revenue[i]), true) + "</td><td>" + money(k(R.expenditure[i]), true) + "</td><td>" + money(k(-R.deficit[i]), true) + "</td><td>" + (g ? pc(-R.deficit[i] / g * 100) : "—") +
+        "</td><td>" + money(k(R.interest[i]), true) + "</td><td>" + money(k(R.interest_budgeted[i]), true) + "</td><td>" + pc(ipr) + "</td><td>" + money(k(R.debt[i]), true) + "</td><td>" + (g ? pc(R.debt[i] / g * 100) : "—") + "</td><td>" + pc(R.avg_rate[i]) + "</td><td>" + pc(R.t91[i]) + "</td><td>" + pc(R.b10[i]) + "</td></tr>";
+    }).reverse();
+    if (Yt) rows.unshift('<tr><td class="l">' + Yt.year + " (Jan–" + esc(Yt.through) + ")</td><td>" + money(k(Yt.revenue), true) + "</td><td>" + money(k(Yt.expenditure), true) + "</td><td>" + money(k(-Yt.deficit), true) + "</td><td>—</td><td>" + money(k(Yt.interest), true) + "</td><td>" +
+      (FIS.budget_interest[String(Yt.year)] ? money(k(FIS.budget_interest[String(Yt.year)].gaa), true) + " (full year)" : "—") + "</td><td>" + pc(Yt.interest / Yt.revenue * 100) + "</td><td>" + (Ld ? money(k(Ld.total), true) + " (" + esc(Ld.month) + ")" : "—") + "</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>");
+    $("dtab").innerHTML = '<thead><tr><th class="l">Year</th><th>Revenue</th><th>Spending</th><th>Deficit</th><th>Deficit % GDP</th><th>Interest paid</th><th>Interest budgeted (GAA)</th><th>Interest % revenue</th><th>Debt, year end</th><th>Debt % GDP</th><th>Average rate on debt</th><th>91-day T-bill</th><th>10-year bond</th></tr></thead><tbody>' + rows.join("") + "</tbody>";
+    var nx = FIS.budget_interest[String((Yt ? Yt.year : Y[n]) + 1)];
+    $("dsrc").innerHTML = (nx && nx.nep ? "The President’s proposal for " + ((Yt ? Yt.year : Y[n]) + 1) + " sets aside " + money(k(nx.nep)) + " for interest. " : "") +
+      "Sources: Bureau of the Treasury, <a href=\"https://www.treasury.gov.ph/?page_id=4221\" target=\"_blank\" rel=\"noopener\">cash operations</a>, <a href=\"https://www.treasury.gov.ph/?page_id=12407\" target=\"_blank\" rel=\"noopener\">National Government debt</a> and <a href=\"https://www.treasury.gov.ph/?page_id=12658\" target=\"_blank\" rel=\"noopener\">government securities rates</a>; budgeted interest from the General Appropriations Act. Data built " + esc(FIS.built) + ". The average rate on the debt is calculated here " + gq("avgrate") + ".";
   }
 
   /* ------------------------------------------------------------------ twelve-year history */

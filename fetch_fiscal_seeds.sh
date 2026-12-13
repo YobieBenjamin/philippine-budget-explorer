@@ -45,7 +45,28 @@ for p in "${PAGES[@]}"; do
   echo "  page $p: HTTP $code, $(echo -n "$links" | grep -c . || true) spreadsheet links"
   for u in $links; do found+=("$u"); done
 done
+# BTr's pages build their links in the browser, so also try next months' usual file names (uploaded the month after)
+guess=()
+for back in 0 1 2; do
+  ym=$(date -v-"$back"m +%Y-%m 2>/dev/null || date -d "-$back month" +%Y-%m)
+  Y=${ym%-*}; M=${ym#*-}
+  mon=$(date -j -f %Y-%m-%d "$Y-$M-15" +%b 2>/dev/null || date -d "$Y-$M-15" +%b)
+  month=$(date -j -f %Y-%m-%d "$Y-$M-15" +%B 2>/dev/null || date -d "$Y-$M-15" +%B)
+  for up in 0 1; do
+    uy=$(date -j -v+"$up"m -f %Y-%m-%d "$Y-$M-15" +%Y/%m 2>/dev/null || date -d "$Y-$M-15 +$up month" +%Y/%m)
+    B="https://www.treasury.gov.ph/wp-content/uploads/$uy"
+    guess+=("$B/COR_Summary_$mon-$Y.xlsx" "$B/COR_Debt-Service_$mon-$Y.xlsx" "$B/COR_Financing_$mon-$Y.xlsx"
+            "$B/NG-Debt-web_$month$Y.xlsx" "$B/NG-Debt-web_$month$Y-version-1.xlsx" "$B/Debt-Indicator-$month-$Y.xlsx"
+            "$B/GS-Rates_Monthly-2000-$mon$Y.xlsx")
+  done
+done
 n=0; bad=0
+for u in "${guess[@]}"; do
+  f="$DEST/$(basename "$u")"
+  [[ -s "$f" ]] && continue
+  code=$(curl -sSL -A "$UA" -o "$f.part" -w '%{http_code}' "$u" 2>/dev/null || echo 000)
+  if [[ "$code" == 200 && "$(head -c 2 "$f.part")" == "PK" ]]; then mv "$f.part" "$f"; n=$((n+1)); echo "  saved (new month) $(basename "$f")"; else rm -f "$f.part"; fi
+done
 for u in "${KNOWN[@]}" "${found[@]+"${found[@]}"}"; do
   [[ "$u" == http* ]] || u="https://www.treasury.gov.ph$u"
   f="$DEST/$(basename "$u" | sed 's/%20/_/g')"

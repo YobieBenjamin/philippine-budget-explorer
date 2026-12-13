@@ -31,6 +31,8 @@ jobs:
       - name: Build (self-validating; a year that fails its checks is left out and reported)
         run: .venv/bin/python pipeline/build.py 2>&1 | tee build.log
         shell: bash
+      - name: Debt, deficits and interest (Bureau of the Treasury files in seed/fiscal/btr; a failed check only leaves the section out)
+        run: .venv/bin/python pipeline/fiscal.py output
       - name: Output checks (lines and agencies add up; Congress changes balance)
         run: .venv/bin/python tests/test_output.py output
       - name: Hand the build to the publish job
@@ -67,4 +69,5 @@ jobs:
             results/*.csv.gz
             results/*.md
             results/SHA256SUMS
+            results/fiscal.json
             results/lines/*.json

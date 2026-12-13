@@ -117,6 +117,17 @@ ok(rows and rows[0]["amount_thousand_php"] == 2500000 and rows[0]["action"] == "
 ok(len(rows) > 1 and rows[1]["proponent"] == "Sen. Sample (A.)" and rows[1]["action"] == "withdrawn", "initial and withdrawal read")
 ok(not extract_amendments.AMT.search("step 5 of the plan"), "no false amount inside a word")
 
+# 8. Treasury debt and interest reader, on the saved Treasury files (when present)
+import fiscal  # noqa: E402
+if any((ROOT / "seed" / "fiscal" / "btr").glob("COR_Summary_Annual*")) and (ROOT / "results" / "agencies.json").exists():
+    out, errs = fiscal.build(ROOT / "results")
+    ok(not errs, f"Treasury files pass their checks: {errs}")
+    if out:
+        r = out["rows"]
+        ok(all(abs(a - b - c) <= 2 for a, b, c in zip(r["revenue"], r["expenditure"], r["deficit"])), "revenue - spending = deficit")
+        ok(all(v is None or 0.5 <= v <= 20 for v in r["avg_rate"]), "average rates plausible")
+        ok(out["latest_debt"] and out["latest_debt"]["total"] > r["debt"][-1] * 0.8, "latest month's debt read")
+
 if FAILS:
     print("PIPELINE TESTS FAILED:\n  " + "\n  ".join(FAILS)); sys.exit(1)
 print("pipeline tests passed")

@@ -31,6 +31,19 @@ for y, c in meta["congress"].items():
     real = c["gaa_total"] - c["nep_total"]
     if abs(net - real) > max(1000, 0.001 * c["gaa_total"]):
         fail.append(f"Congress FY{y}: changes add to {net:,} but enacted minus proposed is {real:,}")
+fp = d / "fiscal.json"
+if fp.exists():
+    f = json.loads(fp.read_text())
+    n = len(f["years"])
+    for k, v in f["rows"].items():
+        if len(v) != n:
+            fail.append(f"fiscal: {k} has {len(v)} values for {n} years")
+    for i, y in enumerate(f["years"]):
+        r = f["rows"]
+        if r["revenue"][i] is not None and abs(r["revenue"][i] - r["expenditure"][i] - r["deficit"][i]) > 2:
+            fail.append(f"fiscal {y}: revenue - spending != deficit")
+        if r["avg_rate"][i] is not None and not 0.5 <= r["avg_rate"][i] <= 20:
+            fail.append(f"fiscal {y}: average rate {r['avg_rate'][i]}")
 if fail:
     print("OUTPUT CHECKS FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
 print(f"output checks passed: {len(eds)} editions, {len(ag['rows'])} agencies, Congress changes balance for {len(meta['congress'])} years")
