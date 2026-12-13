@@ -12,18 +12,50 @@ git pull -q --rebase origin main
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 DEST=seed/fiscal/btr
 mkdir -p "$DEST"
-PAGES=("https://www.treasury.gov.ph/?page_id=4221"    # National Government Cash Operations
-       "https://www.treasury.gov.ph/?page_id=12407"   # National Government Debt
-       "https://www.treasury.gov.ph/?page_id=12658")  # Government Securities
-n=0; bad=0
+# Files as listed on BTr's pages on 12 Dec 2026; the page scan below adds newer months when the pages can be read.
+KNOWN=(
+  https://www.treasury.gov.ph/wp-content/uploads/2026/05/COR_Summary_Annual_1986-2025_updated-GDP-7May2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/03/COR-Summary_Monthly_1986-2025-1.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/11/COR_Summary_Oct-2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/03/COR-Debt-Service_-Annual-1986-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/03/COR-Debt-Service_Monthly_1986-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/11/COR_Debt-Service_Oct-2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/03/COR-Financing_Annual_1986-2025-1.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/COR_Financing_Oct-2026_updated_01122026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/03/COR-Expenditure_Annual_1986-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/11/COR_Expenditures_Oct-2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/07/COR-Revenue-Annual_1986-2025_updated_07132026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/11/COR_Revenue_Oct-2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/NG-Debt-web_October2026-version-1.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/OSDEBT_1993-2025_rev_12.1.2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/09/DEBT-STOCK-ANNUAL-1986-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/Debt-Indicator-October-2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/06/Debt-Indicator-Annual-1986-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/10/GS-Rates_Monthly-2000-Oct2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/05/GS-Rates_Annual-1990-2025.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/OS-GS-2000-Oct2026.xlsx
+  https://www.treasury.gov.ph/wp-content/uploads/2026/12/OS-GS-ISSUANCES-2000-Oct2026.xlsx
+)
+PAGES=("https://www.treasury.gov.ph/?page_id=4221" "https://www.treasury.gov.ph/?page_id=12407" "https://www.treasury.gov.ph/?page_id=12658")
+found=()
 for p in "${PAGES[@]}"; do
-  for u in $(curl -fsSL -A "$UA" "$p" 2>/dev/null | grep -Eio 'href="[^"]+\.xlsx?"' | sed -E 's/^href="//I;s/"$//;s/ /%20/g' | sort -u); do
-    f="$DEST/$(basename "$u" | sed 's/%20/_/g')"
-    [[ -s "$f" ]] && continue
-    if curl -fsSL -A "$UA" --retry 2 -o "$f.part" "$u" 2>/dev/null && head -c 2 "$f.part" | grep -q "PK\|$(printf '\xd0')"; then
-      mv "$f.part" "$f"; n=$((n+1)); echo "  saved $(basename "$f")"
-    else rm -f "$f.part"; bad=$((bad+1)); fi
-  done
+  html=$(curl -sSL -A "$UA" -H "Accept: text/html" -w '\n%{http_code}' "$p" 2>&1 || true)
+  code=$(echo "$html" | tail -1)
+  links=$(echo "$html" | grep -Eio "(href|data-href|src)=[\"'][^\"']+\.xlsx?[\"']" | sed -E "s/^[a-z-]+=[\"']//I;s/[\"']$//;s/ /%20/g" | sort -u || true)
+  echo "  page $p: HTTP $code, $(echo -n "$links" | grep -c . || true) spreadsheet links"
+  for u in $links; do found+=("$u"); done
+done
+n=0; bad=0
+for u in "${KNOWN[@]}" "${found[@]+"${found[@]}"}"; do
+  [[ "$u" == http* ]] || u="https://www.treasury.gov.ph$u"
+  f="$DEST/$(basename "$u" | sed 's/%20/_/g')"
+  [[ -s "$f" ]] && continue
+  code=$(curl -sSL -A "$UA" --retry 2 -o "$f.part" -w '%{http_code}' "$u" 2>/dev/null || echo 000)
+  if [[ "$code" == 200 ]] && [[ "$(head -c 2 "$f.part")" == "PK" ]]; then
+    mv "$f.part" "$f"; n=$((n+1)); echo "  saved $(basename "$f")"
+  else
+    echo "  failed (HTTP $code, starts with: $(head -c 40 "$f.part" 2>/dev/null | tr -cd '[:print:]')): $(basename "$u")"; rm -f "$f.part"; bad=$((bad+1))
+  fi
 done
 echo "Saved $n new files ($bad failed); $(ls "$DEST" | wc -l | tr -d ' ') in $DEST"
 if [[ -n "$(git status --porcelain seed)" ]]; then
