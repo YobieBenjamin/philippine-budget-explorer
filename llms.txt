@@ -54,7 +54,8 @@ Latest enacted budget: FY2026, ₱6.79 trillion (R.A. No. 12314), 21,630 lines. 
 - 2026 January–Oct: deficit 1,289,489; interest paid 842,526
 - [fiscal.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/fiscal.json)
 
-## FY2027 budget bill in Congress (programmed new appropriations, thousand pesos)
-- President's proposal 4,618,702,998; House version (H.B. 10858) 4,494,082,001; Senate version 4,494,082,001; moved by the Senate 350,565,099
-- President's proposal (NEP) submitted to Congress; House of Representatives passed H.B. No. 10858 on third reading; Senate passed its version on third reading; Bicameral conference committee approved its report 2026-12-15; Both chambers ratify the bicameral report (pending); President signs the General Appropriations Act (pending)
-- [congress_2027.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/congress_2027.json)
+## FY2027 budget bill: House and Senate versions (new programmed appropriations only, not the whole budget; thousand pesos)
+- house: 4,494,082,001
+- senate: 4,494,082,001
+- moved: 350,565,099
+- Each row checked against the House bill and the Senate's line-by-line amendments: [congress_2027.json](https://yobiebenjamin.github.io/philippine-budget-explorer/results/congress_2027.json)

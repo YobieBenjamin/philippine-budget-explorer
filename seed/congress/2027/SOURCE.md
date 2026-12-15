@@ -1,7 +1,11 @@
-`senate-general-summary.pdf`: "General Summary" of the Committee Report (including amendments) on H.B. No. 10858,
-the FY 2027 General Appropriations Bill, as approved by the Senate on third reading. Senate Committee on Finance,
-Legislative Budget Research and Monitoring Office, prepared 8 Dec 2026. Downloaded from the Senate Budget
-Transparency Portal (https://budget-transparency-portal.senate.gov.ph/public/Documents?gaa_year=2027).
+Official PDFs, saved unchanged from the Senate Budget Transparency Portal
+(https://budget-transparency-portal.senate.gov.ph/public/Documents?gaa_year=2027), FY 2027 General Appropriations Bill:
 
-`stages.json`: where the bill stands, kept by hand. The bicameral conference committee approved its report on
-15 Dec 2026. Update this file when the chambers ratify the report and the President signs the law.
+- `senate-general-summary.pdf`: General Summary, Committee Report (including amendments) on H.B. No. 10858 as approved
+  by the Senate on third reading (Senate Committee on Finance).
+- `house-bill-vol-1a.pdf`, `-1b`, `-1c`, `-2`: H.B. No. 10858 as passed by the House on third reading, Volumes I-A, I-B,
+  I-C and II.
+- `senate-annex-a.pdf`: Annex A, Line-by-Line Amendments, to the Senate version.
+- `committee-report-131-general-summary.pdf`: General Summary of Committee Report No. 131 (before floor amendments).
+
+SHA-256 of each file is in SHA256SUMS in this folder.

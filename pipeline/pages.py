@@ -180,10 +180,9 @@ def main():
         llms.append(f"- [fiscal.json]({BASE}results/fiscal.json)")
     for y in meta.get("bills", []):
         b = json.loads((RES / f"congress_{y}.json").read_text()); t = b["totals"]
-        llms += ["", f"## FY{y} budget bill in Congress (programmed new appropriations, thousand pesos)",
-                 f"- President's proposal {t['nep']:,}; House version (H.B. 10858) {t['house']:,}; Senate version {t['senate']:,}; moved by the Senate {t['moved']:,}",
-                 "- " + "; ".join(s["step"] + (" " + s["date"] if s.get("date") else "") + (" (pending)" if s["status"] != "done" else "") for s in b["stages"]),
-                 f"- [congress_{y}.json]({BASE}results/congress_{y}.json)"]
+        llms += ["", f"## FY{y} budget bill: House and Senate versions (new programmed appropriations only, not the whole budget; thousand pesos)"]
+        llms += [f"- {k}: {t[k]:,}" for k in ("house", "senate", "moved") if k in t]
+        llms += [f"- Each row checked against the House bill and the Senate's line-by-line amendments: [congress_{y}.json]({BASE}results/congress_{y}.json)"]
     (ROOT / "llms.txt").write_text("\n".join(llms) + "\n")
 
     # index.html generated head

@@ -1,8 +1,0 @@
-[
-  {"step": "President's proposal (NEP) submitted to Congress", "status": "done"},
-  {"step": "House of Representatives passed H.B. No. 10858 on third reading", "status": "done"},
-  {"step": "Senate passed its version on third reading", "status": "done"},
-  {"step": "Bicameral conference committee approved its report", "status": "done", "date": "2026-12-15"},
-  {"step": "Both chambers ratify the bicameral report", "status": "pending"},
-  {"step": "President signs the General Appropriations Act", "status": "pending"}
-]

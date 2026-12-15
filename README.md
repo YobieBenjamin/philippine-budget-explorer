@@ -159,12 +159,16 @@ project's derived files dedicated to the public domain (CC0). See [CITATION.cff]
 
 ## The budget bill in Congress
 
-While a year's budget is still a bill, the explorer shows its versions side by side, agency by agency: the
-President's proposal (NEP), the version the House passed (for FY2027, H.B. No. 10858) and the version the Senate
-passed on third reading. `pipeline/congress_versions.py` reads the Senate Committee on Finance's General Summary
-(`seed/congress/<year>/senate-general-summary.pdf`, from the Senate Budget Transparency Portal), checks that agencies
-add up to departments, departments add up to the Senate's totals, and House + Senate change = Senate version on
-every line, and writes `results/congress_<year>.json`. Where the bill stands is kept by hand in
-`seed/congress/<year>/stages.json`. The Senate's amendment tables do not name the senator behind each change, so
-none are named. When the President signs the law and DBM posts the GAA spreadsheet, the year becomes an ordinary
-enacted edition.
+While a year's budget is still a bill, the explorer shows the House version and the Senate version side by side,
+agency by agency, for new programmed appropriations only (not the whole budget). `pipeline/congress_versions.py`
+reads the official PDFs saved in `seed/congress/<year>/` and publishes a row only if three checks pass:
+
+1. the Senate Committee on Finance's General Summary adds up (agencies to departments, departments to the
+   Senate's totals, House + change = Senate on the row);
+2. the House amount is printed in the House bill itself as that item's total new appropriations;
+3. the Senate's change is printed with the House and Senate amounts in the Senate's line-by-line amendments, or,
+   for an item the Senate did not change, the House amount is also printed in the Finance Committee's report.
+
+A total is published only if it is printed in at least three of the documents. Nothing else is added: no
+comparison with the President's proposal, no dates or stages, no names (the Senate's documents do not name the
+senator behind each change). Requires `pdftotext` (poppler-utils).

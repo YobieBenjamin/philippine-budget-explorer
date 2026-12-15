@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with: { node-version: "20" }
       - name: Install dependencies
-        run: python -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+        run: sudo apt-get install -y -q poppler-utils && python -m venv .venv && .venv/bin/pip install -q -r requirements.txt
       - name: Self-test (readers, alignment, amendments, search engine)
         run: ./run.sh --selftest
       - name: Read senators' amendments from Senate records (a failure only warns)
@@ -31,9 +31,9 @@ jobs:
       - name: Build (self-validating; a year that fails its checks is left out and reported)
         run: .venv/bin/python pipeline/build.py 2>&1 | tee build.log
         shell: bash
-      - name: Debt, deficits and interest (Bureau of the Treasury files in seed/fiscal/btr; a failed check only leaves the section out)
+      - name: Debt, deficits and interest (Bureau of the Treasury files in seed/fiscal/btr; three-document checks; a failed check leaves the row or section out)
         run: .venv/bin/python pipeline/fiscal.py output
-      - name: The budget bill in Congress (Senate General Summary in seed/congress; a failed check only leaves the section out)
+      - name: The budget bill in Congress (Senate General Summary in seed/congress; three-document checks; a failed check leaves the row or section out)
         run: .venv/bin/python pipeline/congress_versions.py output
       - name: Output checks (lines and agencies add up; Congress changes balance)
         run: .venv/bin/python tests/test_output.py output

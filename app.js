@@ -458,38 +458,38 @@
     if (!BILL) return;
     var B = BILL, T = B.totals, C = {}; B.cols.forEach(function (c, i) { C[c] = i; });
     $("bill-band").hidden = false;
-    var pending = B.stages.filter(function (s) { return s.status !== "done"; }).length;
-    $("bh").textContent = "FY" + B.year + " budget: " + (pending ? "the bill in Congress" : "passed");
-    $("bsub").innerHTML = "The President proposed it, the House passed it as H.B. No. 10858, and the Senate amended it. This compares the three versions, agency by agency, for new programmed appropriations " + gq("programmed") + " (the part Congress votes on line by line; automatic appropriations such as debt interest and the LGU tax share are set by law). The final version agreed by both chambers will be added when it is published.";
-    $("bsteps").innerHTML = B.stages.map(function (s) { return '<li class="' + (s.status === "done" ? "done" : "todo") + '">' + esc(s.step) + (s.date ? " <span class=\"m\">" + esc(new Date(s.date + "T12:00:00").toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })) + "</span>" : "") + (s.status === "done" ? "" : " <span class=\"m\">(pending)</span>") + "</li>"; }).join("");
-    var mv = function (a, b) { return b === a ? "same total as" : signed(b - a); };
-    $("bfigs").innerHTML = [["Proposed (NEP)", money(T.nep, true)], ["House version", money(T.house, true), mv(T.nep, T.house) + " vs proposed"], ["Senate version", money(T.senate, true), mv(T.house, T.senate) + (T.house === T.senate ? " the House" : " vs House")],
-      ["Moved by the Senate", money(T.moved, true), "cut from some items, added to others", true], ["Unprogrammed, Senate version", money(T.unprogrammed_senate, true), mv(T.unprogrammed_house, T.unprogrammed_senate) + " vs House"]]
-      .map(function (f) { return '<div class="fig' + (f[3] ? " red" : "") + '"><b>' + esc(f[1]) + "</b><span>" + esc(f[0]) + (f[2] ? "<br>" + esc(f[2]) : "") + "</span></div>"; }).join("");
-    var tc = function (x) { return x.toLowerCase().replace(/\b\w+/g, function (w, i) { return i && /^(of|and|the|in|to|for|on)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).replace(/\b(Afp|Lgus?|Barmm|Suc)\b/g, function (w) { return w.toUpperCase(); }); };
+    var tc = function (x) { return x.toLowerCase().replace(/\b\w+/g, function (w, i) { return i && /^(of|and|the|in|to|for|on)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).replace(/\b(Afp|Lgus?|Barmm|Suc|Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii|Xiii)\b/g, function (w) { return w.toUpperCase(); }); };
     var osec = function (r) { return /^office of the secretary/i.test(r[C.agency] || ""); };
     var label = function (r) { return !r[C.agency] || osec(r) ? tc(r[C.department]) : r[C.agency]; };
     var sub = function (r) { return !r[C.agency] ? "Special purpose fund" : osec(r) ? "Office of the Secretary" : tc(r[C.department]) + (r[C.group] ? " · " + tc(r[C.group]) : ""); };
-    var list = function (rows, val, from, to, fromL, toL) {
-      var mx = 1; rows.forEach(function (r) { mx = Math.max(mx, Math.abs(val(r))); });
+    $("bh").textContent = "FY" + B.year + " budget bill: House and Senate versions";
+    $("bsub").innerHTML = "The bill the House of Representatives passed (" + esc(B.bill) + ") and the version the Senate passed, agency by agency. These amounts are <b>new programmed appropriations only, not the whole budget</b> " + gq("programmed") + ": automatic appropriations (such as debt interest and the local governments’ share of national taxes) and standby unprogrammed appropriations are not included. The final budget law is not in yet.";
+    var figs = [];
+    if (T.house != null) figs.push(["House version", money(T.house, true)]);
+    if (T.senate != null) figs.push(["Senate version", money(T.senate, true), T.house != null ? (T.senate === T.house ? "same total as the House" : signed(T.senate - T.house) + " vs House") : ""]);
+    if (T.moved != null) figs.push(["Moved by the Senate", money(T.moved, true), "cut from some items and added to others", true]);
+    $("bfigs").innerHTML = figs.map(function (f) { return '<div class="fig' + (f[3] ? " red" : "") + '"><b>' + esc(f[1]) + "</b><span>" + esc(f[0]) + (f[2] ? "<br>" + esc(f[2]) : "") + "</span></div>"; }).join("");
+    var list = function (rows) {
+      var mx = 1; rows.forEach(function (r) { mx = Math.max(mx, Math.abs(r[C.net])); });
       return rows.map(function (r) {
-        var d = val(r), ai = r[C.agency_index];
-        return '<div class="row' + (ai != null ? ' click" data-ag="' + ai + '" tabindex="0" role="button"' : '"') + '><div><div class="n">' + esc(label(r)) + '</div><div class="m">' + esc(sub(r)) + " · " + fromL + " " + money(r[from], true) + " → " + toL + " " + money(r[to], true) + '</div></div><div class="v"><span class="delta ' + (d > 0 ? "up" : "dn") + '">' + signed(d) + '</span></div><div class="track"><i style="width:' + (Math.abs(d) / mx * 100).toFixed(1) + "%;" + (d < 0 ? "background:var(--hatch)" : "") + '"></i></div></div>';
+        var d = r[C.net];
+        return '<div class="row"><div><div class="n">' + esc(label(r)) + '</div><div class="m">' + esc(sub(r)) + " · House " + money(r[C.house], true) + " → Senate " + money(r[C.senate], true) + '</div></div><div class="v"><span class="delta ' + (d > 0 ? "up" : "dn") + '">' + signed(d) + '</span></div><div class="track"><i style="width:' + (Math.abs(d) / mx * 100).toFixed(1) + "%;" + (d < 0 ? "background:var(--hatch)" : "") + '"></i></div></div>';
       }).join("") || '<p class="empty">None.</p>';
     };
-    var sen = B.rows.filter(function (r) { return r[C.net]; }).sort(function (a, b) { return Math.abs(b[C.net]) - Math.abs(a[C.net]); }).slice(0, 15);
-    var hou = B.rows.filter(function (r) { return r[C.nep] != null && r[C.house] !== r[C.nep]; }).sort(function (a, b) { return Math.abs(b[C.house] - b[C.nep]) - Math.abs(a[C.house] - a[C.nep]); }).slice(0, 15);
-    $("bsen").innerHTML = list(sen, function (r) { return r[C.net]; }, C.house, C.senate, "House", "Senate");
-    $("bhou").innerHTML = list(hou, function (r) { return r[C.house] - r[C.nep]; }, C.nep, C.house, "proposed", "House");
-    var cell = function (v) { return v == null ? "—" : money(v, true); };
+    var by = function (f) { return B.rows.filter(f).sort(function (a, b) { return Math.abs(b[C.net]) - Math.abs(a[C.net]); }).slice(0, 15); };
+    $("bsen").innerHTML = list(by(function (r) { return r[C.net] > 0; }));
+    $("bhou").innerHTML = list(by(function (r) { return r[C.net] < 0; }));
     var last = "", body = B.rows.map(function (r) {
-      var h = r[C.department] !== last ? '<tr class="grp"><td class="l" colspan="5"><b>' + esc(r[C.dept_num] || "") + ". " + esc(tc(r[C.department])) + "</b></td></tr>" : "";
+      var h = r[C.department] !== last ? '<tr class="grp"><td class="l" colspan="4"><b>' + esc(r[C.dept_num] || "") + ". " + esc(tc(r[C.department])) + "</b></td></tr>" : "";
       last = r[C.department];
-      return h + '<tr><td class="l">' + esc(r[C.agency] || "(one item)") + "</td><td>" + cell(r[C.nep]) + "</td><td>" + cell(r[C.house]) + "</td><td>" + (r[C.net] ? signed(r[C.net]) : "—") + "</td><td>" + cell(r[C.senate]) + "</td></tr>";
+      return h + '<tr><td class="l">' + esc(r[C.agency] || "(one item)") + (r[C.group] ? ' <span class="m">' + esc(tc(r[C.group])) + "</span>" : "") + "</td><td>" + money(r[C.house], true) + "</td><td>" + (r[C.net] ? signed(r[C.net]) : "—") + "</td><td>" + money(r[C.senate], true) + "</td></tr>";
     }).join("");
-    $("btab").innerHTML = '<thead><tr><th class="l">Department / agency</th><th>Proposed (NEP)</th><th>House (H.B. 10858)</th><th>Senate change</th><th>Senate version</th></tr></thead><tbody>' + body + "</tbody>";
-    $("bsrc").innerHTML = "Source: Senate Committee on Finance, <a href=\"" + esc(B.source_url) + "\" target=\"_blank\" rel=\"noopener\">General Summary of H.B. No. 10858 as approved on third reading</a> (thousand pesos, shown as pesos); proposed amounts from DBM’s NEP " + B.year + ". The Senate’s published amendment tables list the changes but do not name the senator behind each one, so none are named here. Totals add up line by line and to the Senate’s own totals; the build stops if they do not.";
-    Array.prototype.forEach.call($("bill-band").querySelectorAll("[data-ag]"), function (b) { b.onclick = function () { openAgency(+b.dataset.ag); }; });
+    $("btab").innerHTML = '<thead><tr><th class="l">Department / agency</th><th>House (' + esc(B.bill) + ')</th><th>Senate change</th><th>Senate version</th></tr></thead><tbody>' + body + "</tbody>";
+    var repo = "https://github.com/YobieBenjamin/philippine-budget-explorer/blob/main/seed/congress/" + B.year + "/";
+    $("bsrc").innerHTML = "Sources: the Senate Committee on Finance’s General Summary of the bill as approved on third reading; the House bill as passed on third reading; the Senate’s line-by-line amendments; the Finance Committee’s report (" +
+      B.documents.map(function (d) { return '<a href="' + repo + encodeURIComponent(d) + '" target="_blank" rel="noopener">' + esc(d) + "</a>"; }).join(", ") + "), from the <a href=\"" + esc(B.source_url) + "\" target=\"_blank\" rel=\"noopener\">Senate Budget Transparency Portal</a>. " +
+      "Every row is shown only if three checks pass: the Senate’s summary adds up; the House amount is printed in the House bill; and the Senate’s change is printed in its line-by-line amendments (or, for an unchanged item, the House amount is also printed in the Finance Committee’s report). " +
+      (B.excluded.length ? B.excluded.length + " items failed a check and are not shown. " : "No item failed a check. ") + "The Senate’s documents do not name the senator behind each change, so none are named.";
     wireGloss($("bill-band"));
   }
 

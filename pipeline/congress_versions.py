@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
-"""FY budget bill versions in Congress: read the Senate's General Summary (House bill vs Senate version).
+"""The budget bill in Congress: House version vs Senate version, agency by agency, published only where three
+official documents agree.
 
   python3 pipeline/congress_versions.py [results_dir]
 
-Input: seed/congress/<year>/senate-general-summary.pdf, the "General Summary" the Senate Committee on Finance
-publishes with the bill as approved on third reading (Senate Budget Transparency Portal). Its table lists each
-department, agency and special purpose fund (in thousand pesos): the General Appropriations Bill as passed by
-the House, the Senate's increases and decreases, and the Senate version.
+Inputs, in seed/congress/<year>/ (official PDFs, unchanged):
+  senate-general-summary.pdf             Senate Committee on Finance, General Summary of the bill as approved by
+                                         the Senate on third reading (House amount, Senate change, Senate amount)
+  house-bill-vol-*.pdf                   the House bill as passed on third reading (H.B. No. 10858 for FY2027)
+  senate-annex-a.pdf                     the Senate's line-by-line amendments to the House bill
+  committee-report-131-general-summary.pdf  the Senate Finance Committee's report before floor amendments
 
-Output: results/congress_<year>.json with each line matched to the explorer's agencies, and the President's
-proposal (NEP) for the same agency, for programmed new appropriations (the scope of the General Summary:
-automatic appropriations are not in the bill's summary).
-
-Checks (a failure leaves the file out): agencies add up to their department; departments and special purpose
-funds add up to the summary's totals, for both versions; increase - decrease = net change on every line.
+A row is published only if all three checks pass:
+  1. the General Summary adds up: agencies to departments, departments to the Senate's totals, and
+     House + change = Senate on the row;
+  2. the House amount is printed in the House bill as a "TOTAL NEW APPROPRIATIONS" amount;
+  3. if the Senate changed the row, the House amount, the change and the Senate amount are printed together on
+     one line of the Senate's line-by-line amendments; if it did not (Senate amount = House amount), the House
+     amount is also printed in the Finance Committee's report.
+A total is published only if it is printed in at least three of these documents (the amount moved by the Senate
+also equals the sum of the published rows' increases). Nothing is taken from any other source: no President's
+proposal, no dates, no names. The Senate's documents do not name the senator behind each amendment.
 """
-import difflib, json, re, sys
+import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,21 +121,39 @@ def parse(pdf):
     return totals, depts
 
 
+def pdf_text(path):
+    """Text of a PDF with its layout, by pdftotext (poppler)."""
+    import subprocess
+    return subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True, text=True, errors="ignore").stdout
+
+
+def digits(line):
+    return re.sub(r"[\s,]", "", line)
+
+
 def main():
     results = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results"
     meta = json.loads((results / "meta.json").read_text())
-    ag = json.loads((results / "agencies.json").read_text())
     done = []
     for d in sorted((ROOT / "seed" / "congress").glob("*")):
         pdf = d / "senate-general-summary.pdf"
         if not pdf.exists():
             continue
         year = int(d.name)
+        out_path = results / f"congress_{year}.json"
+        out_path.unlink(missing_ok=True)
+        house_pdfs = sorted(d.glob("house-bill-vol-*.pdf"))
+        annex_pdf, cr_pdf = d / "senate-annex-a.pdf", d / "committee-report-131-general-summary.pdf"
+        if not house_pdfs or not annex_pdf.exists() or not cr_pdf.exists():
+            print(f"congress {year}: NOT published: the House bill, the Senate annex or the committee report is missing")
+            continue
         totals, depts = parse(pdf)
         errs = []
-        for dp in depts:
-            if any(abs(a - b - c) > 1 for a, b, c in [(dp["vals"][3], dp["vals"][1], dp["vals"][2])]):
+        for dp in depts:  # check 1: the General Summary adds up
+            if abs(dp["vals"][1] + dp["vals"][2] - dp["vals"][3]) > 1:
                 errs.append(f"{dp['name']}: increase + decrease ≠ net")
+            if abs(dp["vals"][0] + dp["vals"][3] - dp["vals"][4]) > 2:
+                errs.append(f"{dp['name']}: House + net change ≠ Senate")
             for i in (0, 4):
                 if dp["letters"]:
                     t = sum(l["vals"][i] for l in dp["letters"])
@@ -139,64 +164,66 @@ def main():
                         t = sum(x["vals"][i] for x in l["parts"])
                         if abs(t - l["vals"][i]) > 2:
                             errs.append(f"{dp['name']} / {l['name']}: parts add to {t:,} not {l['vals'][i]:,}")
-            if abs(dp["vals"][0] + dp["vals"][3] - dp["vals"][4]) > 2:
-                errs.append(f"{dp['name']}: House + net change ≠ Senate")
-        prog = totals.get("PROGRAMMED APPROPRIATIONS") or totals.get("TOTAL PROGRAMMED NEW APPROPRIATIONS")
+        prog = totals.get("PROGRAMMED APPROPRIATIONS")
         if not prog:
             errs.append("no programmed appropriations total found")
         else:
             for i in (0, 4):
-                s = sum(dp["vals"][i] for dp in depts)
-                if abs(s - prog[i]) > 5:
-                    errs.append(f"departments and funds add to {s:,}, the summary says {prog[i]:,} (column {i})")
+                t = sum(dp["vals"][i] for dp in depts)
+                if abs(t - prog[i]) > 5:
+                    errs.append(f"departments and funds add to {t:,}, the summary says {prog[i]:,} (column {i})")
         if errs:
-            print(f"congress {year}: NOT published:\n  " + "\n  ".join(errs[:20]))
-            (results / f"congress_{year}.json").unlink(missing_ok=True)
+            print(f"congress {year}: NOT published (the General Summary does not add up):\n  " + "\n  ".join(errs[:20]))
             continue
-        # match to the explorer's agencies and add the NEP amount (programmed new appropriations only)
-        yi = ag["years"].index(year) if year in ag["years"] else None
-        A = ag["rows"]
-        by_dept = {}
-        for i, a in enumerate(A):
-            if a[1] in ("D", "S"):
-                by_dept.setdefault(norm(a[3]), []).append(i)
-        out_rows, unmatched = [], []
+        house_totals = set()
+        for hp in house_pdfs:
+            for line in pdf_text(hp).splitlines():
+                if "TOTAL NEW APPROPRIATIONS" in line.upper():
+                    house_totals.update(re.findall(r"\d{1,3}(?:,\d{3})+", line))
+        annex_txt = pdf_text(annex_pdf)
+        annex = [digits(l) for l in annex_txt.splitlines()]
+        num = lambda t: set(re.findall(r"(?<![\d,])\d{1,3}(?:,\d{3})*(?![\d,])", t))
+        cr_nums = num(pdf_text(cr_pdf))
+        if len(house_totals) < 100 or len(annex) < 1000:
+            print(f"congress {year}: NOT published: the House bill or the Senate annex could not be read")
+            continue
+        rows, excluded = [], []
         for dp in depts:
-            dn = norm(dp["name"])
-            cands = by_dept.get(dn) or next((v for k, v in by_dept.items() if dn and (dn in k or k in dn)), [])
-            if not dp["agencies"]:  # a special purpose fund listed as one line
-                fund = [i for i, a in enumerate(A) if a[1] == "S" and norm(a[5]) == dn] or cands
-                nep = sum((A[i][7][yi] or 0) for i in fund) if (yi is not None and fund) else None
-                out_rows.append([dp["num"], dp["name"], "", fund[0] if fund else None, nep] + dp["vals"] + [""])
-                if not fund:
-                    unmatched.append(dp["name"])
-                continue
-            for a in dp["agencies"]:
-                an = norm(a["name"])
-                hit = ([i for i in cands if norm(A[i][5]) == an]
-                       or [i for i in cands if an and (an in norm(A[i][5]) or norm(A[i][5]) in an)]
-                       or [i for i, x in enumerate(A) if x[1] in ("D", "S") and norm(x[5]) == an and (yi is None or x[7][yi])]
-                       or sorted((i for i in cands if difflib.SequenceMatcher(None, an, norm(A[i][5])).ratio() > 0.85),
-                                 key=lambda i: -difflib.SequenceMatcher(None, an, norm(A[i][5])).ratio()))
-                i = hit[0] if hit else None
-                nep = (A[i][7][yi] or 0) if (i is not None and yi is not None) else None
-                if i is None:
-                    unmatched.append(f"{dp['name']} / {a['name']}")
-                out_rows.append([dp["num"], dp["name"], a["name"], i, nep] + a["vals"] + [a["group"]])
-        out = {"year": year, "unit": "thousand pesos", "scope": "programmed new appropriations",
-               "source": "Senate Committee on Finance, General Summary of H.B. No. %s as approved on third reading" % meta.get("hb", "10858"),
-               "source_url": "https://budget-transparency-portal.senate.gov.ph/public/Documents?gaa_year=%d" % year,
-               "totals": {"nep": sum((a[7][yi] or 0) for a in A if a[1] in ("D", "S")) if yi is not None else None,
-                          "nep_all": next((e["total"] for e in meta["editions"] if e["id"] == f"NEP{year}"), None),
-                          "house": prog[0], "senate": prog[4], "moved": prog[1],
-                          "unprogrammed_house": (totals.get("UNPROGRAMMED APPROPRIATIONS") or [None] * 5)[0],
-                          "unprogrammed_senate": (totals.get("UNPROGRAMMED APPROPRIATIONS") or [None] * 5)[4]},
-               "cols": ["dept_num", "department", "agency", "agency_index", "nep", "house", "increase", "decrease", "net", "senate", "group"],
-               "rows": out_rows, "unmatched": unmatched,
-               "stages": json.loads((d / "stages.json").read_text()) if (d / "stages.json").exists() else []}
-        (results / f"congress_{year}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+            items = dp["agencies"] if dp["agencies"] else [{"name": "", "group": "", "vals": dp["vals"]}]
+            for a in items:
+                h, inc, dec, net, sv = a["vals"]
+                why = []
+                if h and f"{h:,},000" not in house_totals:  # check 2
+                    why.append("House amount not found in the House bill")
+                if net:  # check 3
+                    if not any((str(h) in l if h else True) and str(sv) in l and str(abs(net)) in l for l in annex):
+                        why.append("Senate change not found in the Senate's line-by-line amendments")
+                elif not h:
+                    why.append("no amount in either version")
+                elif f"{h:,}" not in cr_nums:
+                    why.append("unchanged, but the House amount is not in the Finance Committee's report")
+                row = [dp["num"], dp["name"], a["name"], a["group"], h, inc, dec, net, sv]
+                (excluded if why else rows).append(row + ([why] if why else []))
+        tot = {}
+        def three(v):  # printed in the General Summary and in at least two other documents
+            return sum([any(str(v) in l for l in annex), f"{v:,}" in cr_nums, f"{v:,},000" in house_totals]) >= 2
+        if three(prog[0]):
+            tot["house"] = prog[0]
+        if three(prog[4]):
+            tot["senate"] = prog[4]
+        if any(str(prog[1]) in l for l in annex) and not excluded and sum(r[5] for r in rows) == prog[1]:
+            tot["moved"] = prog[1]
+        out = {"year": year, "unit": "thousand pesos",
+               "scope": "programmed new appropriations: not the whole budget (automatic appropriations such as debt interest and the LGUs' share of national taxes, and standby unprogrammed appropriations, are not in it)",
+               "bill": "H.B. No. 10858", "source_url": f"https://budget-transparency-portal.senate.gov.ph/public/Documents?gaa_year={year}",
+               "documents": [p.name for p in [pdf] + house_pdfs + [annex_pdf, cr_pdf]],
+               "totals": tot, "cols": ["dept_num", "department", "agency", "group", "house", "increase", "decrease", "net", "senate"],
+               "rows": rows, "excluded": excluded}
+        out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
         done.append(year)
-        print(f"congress {year}: {len(out_rows)} lines; House {prog[0]:,}, Senate {prog[4]:,}; {len(unmatched)} not matched to an agency")
+        print(f"congress {year}: {len(rows)} rows pass all three checks, {len(excluded)} left out; totals published: {sorted(tot)}")
+        for e in excluded[:20]:
+            print("  left out:", e[1], "/", e[2], "-", "; ".join(e[-1]))
     meta["bills"] = done
     (results / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     sums = results / "SHA256SUMS"
