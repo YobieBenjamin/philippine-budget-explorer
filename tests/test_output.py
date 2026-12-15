@@ -44,6 +44,17 @@ if fp.exists():
             fail.append(f"fiscal {y}: revenue - spending != deficit")
         if r["avg_rate"][i] is not None and not 0.5 <= r["avg_rate"][i] <= 20:
             fail.append(f"fiscal {y}: average rate {r['avg_rate'][i]}")
+for y in meta.get("bills", []):
+    b = json.loads((d / f"congress_{y}.json").read_text())
+    C = {c: i for i, c in enumerate(b["cols"])}
+    for k, t in (("house", "house"), ("senate", "senate")):
+        s = sum(r[C[k]] for r in b["rows"])
+        if abs(s - b["totals"][t]) > 50:
+            fail.append(f"bill FY{y}: {k} lines add to {s:,} not {b['totals'][t]:,}")
+    if any(abs(r[C["house"]] + r[C["net"]] - r[C["senate"]]) > 2 for r in b["rows"]):
+        fail.append(f"bill FY{y}: House + Senate change != Senate version on some line")
+    if any(r[C["agency_index"]] is not None and not 0 <= r[C["agency_index"]] < len(ag["rows"]) for r in b["rows"]):
+        fail.append(f"bill FY{y}: bad agency index")
 if fail:
     print("OUTPUT CHECKS FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
 print(f"output checks passed: {len(eds)} editions, {len(ag['rows'])} agencies, Congress changes balance for {len(meta['congress'])} years")

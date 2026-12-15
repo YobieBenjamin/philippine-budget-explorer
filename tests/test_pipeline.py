@@ -128,6 +128,17 @@ if any((ROOT / "seed" / "fiscal" / "btr").glob("COR_Summary_Annual*")) and (ROOT
         ok(all(v is None or 0.5 <= v <= 20 for v in r["avg_rate"]), "average rates plausible")
         ok(out["latest_debt"] and out["latest_debt"]["total"] > r["debt"][-1] * 0.8, "latest month's debt read")
 
+# 9. Senate General Summary of the budget bill (House version vs Senate version), on the saved PDF
+import congress_versions  # noqa: E402
+for pdf in sorted((ROOT / "seed" / "congress").glob("*/senate-general-summary.pdf")):
+    tot, deps = congress_versions.parse(pdf)
+    prog = tot.get("PROGRAMMED APPROPRIATIONS")
+    ok(prog and len(deps) >= 40, f"{pdf.parent.name}: departments and funds read ({len(deps)})")
+    if prog:
+        ok(abs(sum(x["vals"][0] for x in deps) - prog[0]) <= 5, "House version adds up to the summary total")
+        ok(abs(sum(x["vals"][4] for x in deps) - prog[4]) <= 5, "Senate version adds up to the summary total")
+        ok(all(abs(sum(l["vals"][4] for l in x["letters"]) - x["vals"][4]) <= 2 for x in deps if x["letters"]), "agencies add up to departments")
+
 if FAILS:
     print("PIPELINE TESTS FAILED:\n  " + "\n  ".join(FAILS)); sys.exit(1)
 print("pipeline tests passed")

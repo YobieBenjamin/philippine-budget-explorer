@@ -160,3 +160,10 @@ body.has-tray{padding-bottom:120px}
 .splitbar i.k1{background:var(--bar)}.splitbar i.k2{background:var(--hatch)}.splitbar i.k3{background:var(--red)}.splitbar i.k4{background:repeating-linear-gradient(45deg,var(--bar) 0 3px,transparent 3px 6px)}
 .splitkey i.k1{background:var(--bar)}.splitkey i.k2{background:var(--hatch)}.splitkey i.k3{background:var(--red)}.splitkey i.k4{background:repeating-linear-gradient(45deg,var(--bar) 0 3px,transparent 3px 6px)}
 nav.browse{font-size:13px;margin:0 0 10px}
+.steps{list-style:none;padding:0;margin:10px 0 16px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.steps li{position:relative;padding-left:20px}
+.steps li::before{content:"";position:absolute;left:0;top:.35em;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink)}
+.steps li.done::before{background:var(--ink)}
+.steps li.todo{color:var(--mute)}
+.steps .m{color:var(--mute);font-size:12px}
+tr.grp td{background:var(--rule);padding-top:8px}

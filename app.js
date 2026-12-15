@@ -5,7 +5,7 @@
   var S = window.PHBSearch;
   var $ = function (id) { return document.getElementById(id); };
   var RESULTS = "results/";
-  var META, AG, HIST, AM, FIS = null, ED = null, LINES = null, GROUPS = [], DOCS = null, histIdx = null;
+  var META, AG, HIST, AM, FIS = null, BILL = null, ED = null, LINES = null, GROUPS = [], DOCS = null, histIdx = null;
   var state = { e: "", q: "", dept: "", chg: "", reg: "", cls: "", sort: "rel", n: 50 };
   var REGIONS = { "00": "Nationwide", "01": "Region I – Ilocos", "02": "Region II – Cagayan Valley", "03": "Region III – Central Luzon",
     "04": "Region IV-A – CALABARZON", "05": "Region V – Bicol", "06": "Region VI – Western Visayas", "07": "Region VII – Central Visayas",
@@ -30,6 +30,7 @@
     ["unit", "Thousand pesos", "DBM publishes every amount in thousands of pesos. This site shows them as pesos (₱1.2 billion = 1,200,000 thousand pesos)."],
     ["region", "Region", "The region DBM codes for the line. Shown only when one region holds at least 90% of the line's money; otherwise ‘several regions’."],
     ["veto", "Veto", "The President may veto individual items of the budget law. DBM's GAA files show the law after vetoes."],
+    ["programmed", "Programmed appropriations", "The money the budget law gives agencies outright, item by item. Unprogrammed appropriations are standby items that may be spent only if extra revenue or loans come in. Automatic appropriations (debt interest, the LGU share of national taxes and others) are authorized by standing laws and are not voted on each year."],
     ["deficit", "Deficit", "How much the National Government spent above what it collected in a year (Bureau of the Treasury cash operations). It is financed by borrowing, at home (domestic) and abroad (external)."],
     ["debt", "Outstanding debt", "Everything the National Government owes at a date: Treasury bills and bonds, loans and other debt, at home and abroad, valued in pesos at that date's exchange rate. It excludes debts the government only guarantees."],
     ["interest", "Interest payments", "Interest the National Government actually paid on its debt in the year (Bureau of the Treasury). The budget law's ‘Debt Interest Payments’ is the amount set aside in advance; it is an automatic appropriation."],
@@ -88,9 +89,12 @@
   /* ------------------------------------------------------------------ loading */
   function boot() {
     readHash();
-    Promise.all([getJSON("meta.json"), getJSON("agencies.json"), getJSON("history.json"), getJSON("amendments.json").catch(function () { return { rows: [] }; }), getJSON("fiscal.json").catch(function () { return null; })])
+    Promise.all([getJSON("meta.json"), getJSON("agencies.json"), getJSON("history.json"), getJSON("amendments.json").catch(function () { return { rows: [] }; }), getJSON("fiscal.json").catch(function () { return null; })]).then(function (r) {
+      var by = r[0].bills || [];
+      return by.length ? getJSON("congress_" + by[by.length - 1] + ".json").then(function (b) { r.push(b); return r; }, function () { return r; }) : r;
+    })
       .then(function (r) {
-        META = r[0]; AG = r[1]; HIST = r[2]; AM = r[3]; FIS = r[4];
+        META = r[0]; AG = r[1]; HIST = r[2]; AM = r[3]; FIS = r[4]; BILL = r[5] || null;
         if (!state.e || !edition(state.e)) state.e = META.default_edition;
         $("built").textContent = "data built " + META.built;
         var sel = $("ed");
@@ -99,7 +103,7 @@
         });
         sel.value = state.e;
         sel.onchange = function () { state.e = sel.value; state.n = 50; loadEdition(); };
-        renderHistory(); renderAbout(); renderDebt();
+        renderHistory(); renderAbout(); renderDebt(); renderBill();
         return loadEdition();
       })
       .catch(function (err) { $("headline").textContent = "The budget data could not be loaded (" + err.message + "). Try again later."; });
@@ -448,6 +452,46 @@
     $("who").innerHTML = who; wireGloss($("congress-band"));
   }
 
+
+  /* ------------------------------------------------------------------ the budget bill now in Congress (Senate General Summary) */
+  function renderBill() {
+    if (!BILL) return;
+    var B = BILL, T = B.totals, C = {}; B.cols.forEach(function (c, i) { C[c] = i; });
+    $("bill-band").hidden = false;
+    var pending = B.stages.filter(function (s) { return s.status !== "done"; }).length;
+    $("bh").textContent = "FY" + B.year + " budget: " + (pending ? "the bill in Congress" : "passed");
+    $("bsub").innerHTML = "The President proposed it, the House passed it as H.B. No. 10858, and the Senate amended it. This compares the three versions, agency by agency, for new programmed appropriations " + gq("programmed") + " (the part Congress votes on line by line; automatic appropriations such as debt interest and the LGU tax share are set by law). The final version agreed by both chambers will be added when it is published.";
+    $("bsteps").innerHTML = B.stages.map(function (s) { return '<li class="' + (s.status === "done" ? "done" : "todo") + '">' + esc(s.step) + (s.date ? " <span class=\"m\">" + esc(new Date(s.date + "T12:00:00").toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })) + "</span>" : "") + (s.status === "done" ? "" : " <span class=\"m\">(pending)</span>") + "</li>"; }).join("");
+    var mv = function (a, b) { return b === a ? "same total as" : signed(b - a); };
+    $("bfigs").innerHTML = [["Proposed (NEP)", money(T.nep, true)], ["House version", money(T.house, true), mv(T.nep, T.house) + " vs proposed"], ["Senate version", money(T.senate, true), mv(T.house, T.senate) + (T.house === T.senate ? " the House" : " vs House")],
+      ["Moved by the Senate", money(T.moved, true), "cut from some items, added to others", true], ["Unprogrammed, Senate version", money(T.unprogrammed_senate, true), mv(T.unprogrammed_house, T.unprogrammed_senate) + " vs House"]]
+      .map(function (f) { return '<div class="fig' + (f[3] ? " red" : "") + '"><b>' + esc(f[1]) + "</b><span>" + esc(f[0]) + (f[2] ? "<br>" + esc(f[2]) : "") + "</span></div>"; }).join("");
+    var tc = function (x) { return x.toLowerCase().replace(/\b\w+/g, function (w, i) { return i && /^(of|and|the|in|to|for|on)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).replace(/\b(Afp|Lgus?|Barmm|Suc)\b/g, function (w) { return w.toUpperCase(); }); };
+    var osec = function (r) { return /^office of the secretary/i.test(r[C.agency] || ""); };
+    var label = function (r) { return !r[C.agency] || osec(r) ? tc(r[C.department]) : r[C.agency]; };
+    var sub = function (r) { return !r[C.agency] ? "Special purpose fund" : osec(r) ? "Office of the Secretary" : tc(r[C.department]) + (r[C.group] ? " · " + tc(r[C.group]) : ""); };
+    var list = function (rows, val, from, to, fromL, toL) {
+      var mx = 1; rows.forEach(function (r) { mx = Math.max(mx, Math.abs(val(r))); });
+      return rows.map(function (r) {
+        var d = val(r), ai = r[C.agency_index];
+        return '<div class="row' + (ai != null ? ' click" data-ag="' + ai + '" tabindex="0" role="button"' : '"') + '><div><div class="n">' + esc(label(r)) + '</div><div class="m">' + esc(sub(r)) + " · " + fromL + " " + money(r[from], true) + " → " + toL + " " + money(r[to], true) + '</div></div><div class="v"><span class="delta ' + (d > 0 ? "up" : "dn") + '">' + signed(d) + '</span></div><div class="track"><i style="width:' + (Math.abs(d) / mx * 100).toFixed(1) + "%;" + (d < 0 ? "background:var(--hatch)" : "") + '"></i></div></div>';
+      }).join("") || '<p class="empty">None.</p>';
+    };
+    var sen = B.rows.filter(function (r) { return r[C.net]; }).sort(function (a, b) { return Math.abs(b[C.net]) - Math.abs(a[C.net]); }).slice(0, 15);
+    var hou = B.rows.filter(function (r) { return r[C.nep] != null && r[C.house] !== r[C.nep]; }).sort(function (a, b) { return Math.abs(b[C.house] - b[C.nep]) - Math.abs(a[C.house] - a[C.nep]); }).slice(0, 15);
+    $("bsen").innerHTML = list(sen, function (r) { return r[C.net]; }, C.house, C.senate, "House", "Senate");
+    $("bhou").innerHTML = list(hou, function (r) { return r[C.house] - r[C.nep]; }, C.nep, C.house, "proposed", "House");
+    var cell = function (v) { return v == null ? "—" : money(v, true); };
+    var last = "", body = B.rows.map(function (r) {
+      var h = r[C.department] !== last ? '<tr class="grp"><td class="l" colspan="5"><b>' + esc(r[C.dept_num] || "") + ". " + esc(tc(r[C.department])) + "</b></td></tr>" : "";
+      last = r[C.department];
+      return h + '<tr><td class="l">' + esc(r[C.agency] || "(one item)") + "</td><td>" + cell(r[C.nep]) + "</td><td>" + cell(r[C.house]) + "</td><td>" + (r[C.net] ? signed(r[C.net]) : "—") + "</td><td>" + cell(r[C.senate]) + "</td></tr>";
+    }).join("");
+    $("btab").innerHTML = '<thead><tr><th class="l">Department / agency</th><th>Proposed (NEP)</th><th>House (H.B. 10858)</th><th>Senate change</th><th>Senate version</th></tr></thead><tbody>' + body + "</tbody>";
+    $("bsrc").innerHTML = "Source: Senate Committee on Finance, <a href=\"" + esc(B.source_url) + "\" target=\"_blank\" rel=\"noopener\">General Summary of H.B. No. 10858 as approved on third reading</a> (thousand pesos, shown as pesos); proposed amounts from DBM’s NEP " + B.year + ". The Senate’s published amendment tables list the changes but do not name the senator behind each one, so none are named here. Totals add up line by line and to the Senate’s own totals; the build stops if they do not.";
+    Array.prototype.forEach.call($("bill-band").querySelectorAll("[data-ag]"), function (b) { b.onclick = function () { openAgency(+b.dataset.ag); }; });
+    wireGloss($("bill-band"));
+  }
 
   /* ------------------------------------------------------------------ debt, deficits and interest (Bureau of the Treasury) */
   function lines(xs, list, label, W, fmt) {

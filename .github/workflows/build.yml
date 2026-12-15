@@ -33,6 +33,8 @@ jobs:
         shell: bash
       - name: Debt, deficits and interest (Bureau of the Treasury files in seed/fiscal/btr; a failed check only leaves the section out)
         run: .venv/bin/python pipeline/fiscal.py output
+      - name: The budget bill in Congress (Senate General Summary in seed/congress; a failed check only leaves the section out)
+        run: .venv/bin/python pipeline/congress_versions.py output
       - name: Output checks (lines and agencies add up; Congress changes balance)
         run: .venv/bin/python tests/test_output.py output
       - name: Hand the build to the publish job
@@ -70,4 +72,5 @@ jobs:
             results/*.md
             results/SHA256SUMS
             results/fiscal.json
+            results/congress_*.json
             results/lines/*.json

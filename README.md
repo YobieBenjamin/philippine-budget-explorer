@@ -156,3 +156,15 @@ page for that year without a code change. No database is needed: the site is sta
 
 Code: MIT ([LICENSE](LICENSE)). Data: Philippine government budget data as published by DBM, with this
 project's derived files dedicated to the public domain (CC0). See [CITATION.cff](CITATION.cff).
+
+## The budget bill in Congress
+
+While a year's budget is still a bill, the explorer shows its versions side by side, agency by agency: the
+President's proposal (NEP), the version the House passed (for FY2027, H.B. No. 10858) and the version the Senate
+passed on third reading. `pipeline/congress_versions.py` reads the Senate Committee on Finance's General Summary
+(`seed/congress/<year>/senate-general-summary.pdf`, from the Senate Budget Transparency Portal), checks that agencies
+add up to departments, departments add up to the Senate's totals, and House + Senate change = Senate version on
+every line, and writes `results/congress_<year>.json`. Where the bill stands is kept by hand in
+`seed/congress/<year>/stages.json`. The Senate's amendment tables do not name the senator behind each change, so
+none are named. When the President signs the law and DBM posts the GAA spreadsheet, the year becomes an ordinary
+enacted edition.
